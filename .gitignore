@@ -1,0 +1,14 @@
+data/
+*.json
+*.jsonl
+*.parquet
+*.zip
+*.tar.gz
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+slurm-*.out
+*.log
+.ipynb_checkpoints/
+

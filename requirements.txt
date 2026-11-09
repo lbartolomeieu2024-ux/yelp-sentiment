@@ -1,0 +1,5 @@
+vaderSentiment
+polars
+pyarrow
+dask[dataframe]
+pytest

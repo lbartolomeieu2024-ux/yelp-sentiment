@@ -27,7 +27,7 @@ SEQ="python scripts/run_sequential.py --input $SAMPLE --output $TABLE"
 # 0. Where we ran: node, CPU model, load (to explain outliers later)
 {
   echo "job=$SLURM_JOB_ID node=$(hostname) date=$(date -Is)"
-  echo "cpus given to the job: $(nproc) | load: $(cat /proc/loadavg)"
+  echo "cpus allocated by Slurm: $SLURM_CPUS_ON_NODE | cores we may run on: $(taskset -cp $$) | load: $(cat /proc/loadavg)"
   lscpu | grep -E "Model name|^CPU\(s\)|Thread\(s\) per core|L2 cache|L3 cache"
   python --version
   pip show vaderSentiment | grep Version

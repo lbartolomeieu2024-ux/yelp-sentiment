@@ -1,0 +1,2 @@
+version,workers,n_reviews,repetition,elapsed_s,read_s,score_s,aggregate_s,node,slurm_job_id,node_load,date
+sequential,1,6990280,1,3225.296,33.964,3169.851,9.2763,julia,29165,8.37,2026-11-13T18:16:33

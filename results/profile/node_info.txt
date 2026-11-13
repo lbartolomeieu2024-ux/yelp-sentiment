@@ -1,0 +1,10 @@
+job=29163 node=julia date=2026-11-13T17:20:27+01:00
+cpus allocated by Slurm: 2 | cores we may run on: pid 3457299's current affinity list: 38,294 | load: 10.62 7.61 4.71 31/5341 3457379
+CPU(s):                                  512
+Model name:                              AMD EPYC 9745 128-Core Processor
+Thread(s) per core:                      2
+CPU(s) scaling MHz:                      59%
+L2 cache:                                256 MiB (256 instances)
+L3 cache:                                512 MiB (16 instances)
+Python 3.11.4
+Version: 3.3.2

@@ -1,0 +1,54 @@
+"""This python file takes the reviews read by reader.py and scored by sentiment.py and groups them by key (business,month) and keeps 6 counters per key so we can answer how sentiment changes per business and month"""
+
+from src.sentiment import score, label  # VADER functions from sentiment.py: score gives a number from -1 to +1, label turns it into a class
+
+
+#1 star class, converts the stars the customer gave into the 3 classes VADER uses,
+# so we can check if VADER agrees with the customer (n_agree), as a quality check in case VADER is wrong
+def star_class(stars):
+    if stars <= 2:          # 1 or 2 stars is a negative review
+        return "negative"
+    if stars == 3:          # 3 stars is neutral
+        return "neutral"
+    return "positive"       # 4 or 5 stars is positive
+
+
+#2 empty row, the 6 counters of a key that appears for the first time, all starting at 0
+# we store counts and sums, never means, because sums from different workers can be added and means cannot
+def empty_row():
+    return {"n": 0,          # how many reviews the key has
+            "n_pos": 0,      # how many VADER labelled positive
+            "n_neu": 0,      # how many VADER labelled neutral
+            "n_neg": 0,      # how many VADER labelled negative
+            "sum": 0.0,      # sum of compound scores (0.0 because scores are decimals), the mean is sum / n at the end
+            "n_agree": 0}    # how many times VADER's class is the same as the star class
+
+
+#3 process batch, scores a group of reviews and adds them to the counters of their key
+# it takes a group of reviews and not one, because between processes everything is copied, so we send fewer, bigger tasks
+# it returns only 6 numbers per key and not the list of scores, so memory grows per key and not per review,
+# and little data is copied back to the main process
+def process_batch(records):  # records: list of (business_id, month, stars, text) from reader.py
+    agg = {}  # the table starts empty, each worker has its own private table, because processes do not share memory
+    for business_id, month, stars, text in records:  # one review at a time
+        key = (business_id, month)   # the key of the review, for example ("B1", "2018-07")
+        if key not in agg:           # if it is the first review of this key, we create its row of zeros
+            agg[key] = empty_row()
+        row = agg[key]               # the row of this key, where we add (it is the same row, not a copy)
+
+#4 score the review with VADER (step 2), this is the slow part because it runs once per review
+        compound = score(text)       # number between -1 (very negative) and +1 (very positive)
+        cls = label(compound)        # class: negative (<= -0.05), neutral, or positive (>= 0.05)
+
+#5 update the counters of the key
+        row["n"] += 1                # one more review for this key
+        if cls == "positive":        # only one of the 3 class counters goes up
+            row["n_pos"] += 1
+        elif cls == "neutral":
+            row["n_neu"] += 1
+        else:
+            row["n_neg"] += 1
+        row["sum"] += compound       # adds the score to the running sum, we divide only at the end in to_table
+        if cls == star_class(stars): # if VADER and the stars say the same, it counts as an agreement
+            row["n_agree"] += 1
+    return agg  # after all the reviews, the complete table of this batch (a partial aggregate)

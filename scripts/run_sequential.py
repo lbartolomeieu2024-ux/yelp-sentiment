@@ -22,6 +22,32 @@ def records(path, n_reviews):
     return islice(it, n_reviews)     # stops after n_reviews lines
 
 
+class TimedReader:
+    """Wraps the review generator and adds up the time spent producing each review (read + JSON parse).
+
+    process_batch asks for one review, scores it, then asks for the next one, so reading and scoring
+    are mixed in the same loop. Timing every "give me the next review" separates them.
+    Cost: two clock reads per review (~0.1 microseconds), tiny next to VADER (~50-500 microseconds).
+    """
+
+    def __init__(self, reviews):
+        self._it = iter(reviews)
+        self.seconds = 0.0           # total reading time
+        self.count = 0               # how many reviews were read
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        t0 = time.perf_counter()
+        try:
+            review = next(self._it)  # this is the reading: one line from the file + JSON parse
+        finally:
+            self.seconds += time.perf_counter() - t0
+        self.count += 1
+        return review
+
+
 def write_table(rows, path):
     """Write the final table (one row per business and month) to a CSV."""
     folder = os.path.dirname(os.path.abspath(path))
@@ -46,17 +72,27 @@ def main():
     path = os.path.expanduser(args.input)      # turns "~/..." into "/home/pc84/..." (needed inside job scripts)
     output = os.path.expanduser(args.output)
 
+    reader = TimedReader(records(path, args.n_reviews))
     t0 = time.perf_counter()
-    agg = process_batch(records(path, args.n_reviews))   # read + VADER + counters, one review at a time
+    agg = process_batch(reader)                # read + VADER + counters, one review at a time
     t1 = time.perf_counter()
-    rows = to_table(agg)                                  # shares and means per (business, month), sorted
+    rows = to_table(agg)                       # shares and means per (business, month), sorted
     t2 = time.perf_counter()
     write_table(rows, output)
     t3 = time.perf_counter()
 
-    n = sum(r["n_reviews"] for r in rows)
-    print(f"{n} reviews -> {len(rows)} (business, month) rows")
-    print(f"read+score {t1 - t0:.2f}s | aggregate {t2 - t1:.3f}s | write {t3 - t2:.3f}s | total {t3 - t0:.2f}s")
+    read_s = reader.seconds
+    score_s = (t1 - t0) - read_s               # everything in process_batch that is not reading
+    aggregate_s = t2 - t1
+    write_s = t3 - t2
+    total = t3 - t0
+
+    print(f"{reader.count} reviews -> {len(rows)} (business, month) rows")
+    print(f"read {read_s:.3f}s | score {score_s:.3f}s | aggregate {aggregate_s:.3f}s "
+          f"| write {write_s:.3f}s | total {total:.3f}s")
+    print(f"shares: read {100 * read_s / total:.1f}% | score {100 * score_s / total:.1f}% "
+          f"| aggregate+write {100 * (aggregate_s + write_s) / total:.1f}%")
+    print(f"VADER speed: {reader.count / score_s:.0f} reviews/s")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 """Sequential baseline: read -> score -> aggregate the reviews on one core."""
 import argparse
+import csv
 import os
 import sys
 import time
@@ -9,7 +10,8 @@ from itertools import islice
 # when we run "python scripts/run_sequential.py" (Python only looks in scripts/ by default)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.reader import read_reviews  # noqa: E402  (yields (business_id, month, stars, text))
+from src.reader import read_reviews                  # noqa: E402  yields (business_id, month, stars, text)
+from src.aggregate import process_batch, to_table    # noqa: E402  A: VADER scoring + counters per (business, month)
 
 
 def records(path, n_reviews):
@@ -18,6 +20,16 @@ def records(path, n_reviews):
     if n_reviews is None:
         return it
     return islice(it, n_reviews)     # stops after n_reviews lines
+
+
+def write_table(rows, path):
+    """Write the final table (one row per business and month) to a CSV."""
+    folder = os.path.dirname(os.path.abspath(path))
+    os.makedirs(folder, exist_ok=True)                 # create the folder if it does not exist
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        w.writeheader()
+        w.writerows(rows)
 
 
 def main():
@@ -31,16 +43,20 @@ def main():
     if args.workers != 1:
         p.error("the sequential baseline always uses 1 worker")
 
-    path = os.path.expanduser(args.input)    # turns "~/..." into "/home/pc84/..." (needed inside job scripts)
-
-    print("first record:", next(records(path, 1)))
+    path = os.path.expanduser(args.input)      # turns "~/..." into "/home/pc84/..." (needed inside job scripts)
+    output = os.path.expanduser(args.output)
 
     t0 = time.perf_counter()
-    n = 0
-    for _ in records(path, args.n_reviews):
-        n += 1
-    read_s = time.perf_counter() - t0
-    print(f"read {n} reviews in {read_s:.3f}s ({n / read_s:.0f} reviews/s)")
+    agg = process_batch(records(path, args.n_reviews))   # read + VADER + counters, one review at a time
+    t1 = time.perf_counter()
+    rows = to_table(agg)                                  # shares and means per (business, month), sorted
+    t2 = time.perf_counter()
+    write_table(rows, output)
+    t3 = time.perf_counter()
+
+    n = sum(r["n_reviews"] for r in rows)
+    print(f"{n} reviews -> {len(rows)} (business, month) rows")
+    print(f"read+score {t1 - t0:.2f}s | aggregate {t2 - t1:.3f}s | write {t3 - t2:.3f}s | total {t3 - t0:.2f}s")
 
 
 if __name__ == "__main__":

@@ -52,3 +52,16 @@ def process_batch(records):  # records: list of (business_id, month, stars, text
         if cls == star_class(stars): # if VADER and the stars say the same, it counts as an agreement
             row["n_agree"] += 1
     return agg  # after all the reviews, the complete table of this batch (a partial aggregate)
+
+    #6 merge, adds two partial tables (for example from two workers) into one
+# it only adds, because each counter is a sum, so the sum of the pieces is the total;
+# it runs in one process after the workers finish (serial part in Amdahl law), so it has to be simple and fast
+def merge(a, b):
+    out = {}  # new table, so a and b are not changed (if we changed them, using them again would count reviews twice)
+    for part in (a, b):                    # first all the keys of a, then all the keys of b
+        for key, row in part.items():      # each key and its 6 counters
+            if key not in out:             # if the key is not in the result yet, we create its row of zeros
+                out[key] = empty_row()
+            for name in row:               # n, n_pos, n_neu, n_neg, sum, n_agree
+                out[key][name] += row[name]  # adds the counter of this part to the result
+    return out  # keys in only one table are copied, keys in both are added; an empty table changes nothing

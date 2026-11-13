@@ -65,3 +65,23 @@ def merge(a, b):
             for name in row:               # n, n_pos, n_neu, n_neg, sum, n_agree
                 out[key][name] += row[name]  # adds the counter of this part to the result
     return out  # keys in only one table are copied, keys in both are added; an empty table changes nothing
+
+#7 to table, turns the final counters into the answer: shares and means per (business, month)
+# we divide only here, once, at the end, because n is final only when all the reviews have been added
+def to_table(agg):
+    rows = []
+    for key in sorted(agg):                    # sorted by business and month, so every version gives the rows in the same order
+        business_id, month = key               # splits the key into its 2 parts
+        c = agg[key]                           # the 6 counters of this key
+        n = c["n"]                             # number of reviews, used to divide
+        rows.append({
+            "business_id": business_id,
+            "month": month,
+            "n_reviews": n,
+            "share_pos": c["n_pos"] / n,       # fraction of positive reviews 
+            "share_neu": c["n_neu"] / n,       # fraction of neutral reviews
+            "share_neg": c["n_neg"] / n,       # fraction of negative reviews
+            "mean_compound": c["sum"] / n,     # mean VADER score of the key
+            "agreement": c["n_agree"] / n,     # fraction where VADER and the stars agree
+        })
+    return rows  # list of rows, one per (business, month), ready to write to a CSV

@@ -6,7 +6,7 @@
 #SBATCH --job-name=seq-full
 #SBATCH --partition=cpu
 #SBATCH --cpus-per-task=1
-#SBATCH --mem=4G
+#SBATCH --mem=8G
 #SBATCH --time=03:00:00
 #SBATCH --output=slurm-%x-%A_%a.out
 
@@ -15,8 +15,8 @@ set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
 
 # ---- settings: change these 2 lines when B gives you the real data ----
-INPUT=~/scratch/syn_100k.json          # TEST; real run: the full review JSON from B
-OUT=~/scratch/seq_test                 # TEST folder; real run: results
+INPUT=/home/pc36/data/yelp/yelp_academic_dataset_review.json   # full dataset, 6,990,280 reviews (B)
+OUT=results                                                    # results/sequential.csv + results/profile/                 # TEST folder; real run: results
 # ------------------------------------------------------------------------
 
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1

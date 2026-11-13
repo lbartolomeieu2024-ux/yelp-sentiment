@@ -3,7 +3,7 @@
 # Submit from the repo folder:   sbatch jobs/profile.sbatch
 #SBATCH --job-name=seq-profile
 #SBATCH --partition=cpu
-#SBATCH --cpus-per-task=1
+#SBATCH --cpus-per-task=1x
 #SBATCH --mem=4G
 #SBATCH --time=01:00:00
 #SBATCH --output=slurm-%x-%j.out
@@ -13,8 +13,9 @@ set -euo pipefail                      # stop at the first error
 cd "$SLURM_SUBMIT_DIR"                 # the folder where you ran sbatch (the repo)
 
 # ---- settings: change these 2 lines when B gives you the real 100k sample ----
-SAMPLE=~/scratch/syn_100k.json         # TEST with fake reviews; real run: B's 100k sample
-OUT=~/scratch/profile_test             # TEST folder; real run: results/profile
+SAMPLE=/home/pc36/data/yelp/sample_100k.json   # real 100k sample (B); test with ~/scratch/syn_100k.json
+OUT=results/profile
+OUT=results/profile                   # TEST folder; real run: results/profile
 
 
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1   # no hidden extra threads

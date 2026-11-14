@@ -1,0 +1,2 @@
+version,workers,repetition,start_method,batch_bytes,n_batches,startup_s,submit_s,collect_s,merge_s,write_s,slurm_job_id
+processes,8,1,fork,67108864,80,0.022,0.0053,583.455,127.2972,9.7045,29819

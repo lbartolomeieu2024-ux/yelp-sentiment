@@ -60,10 +60,10 @@ def score_range(path, start, end):
 
 
 def run_pool(path, workers, batch_bytes, start_method="fork", limit=None):
-    """MAIN: cut the file, send the ranges to the pool, merge the partials.
+    """MAIN: cut the file, send the ranges to the pool, merge the partials AS THEY ARRIVE.
 
-    Returns (aggregate, metrics). Times: submit (create pool + send tasks),
-    collect (wait for the workers), merge (serial part, runs in the main process).
+    Partials are merged in range order (same result every run) while the workers are
+    still scoring later batches, so most of the merge time is hidden behind the scoring.
     """
     import multiprocessing
     from concurrent.futures import ProcessPoolExecutor
@@ -73,27 +73,31 @@ def run_pool(path, workers, batch_bytes, start_method="fork", limit=None):
         ranges = [(st, min(en, limit)) for st, en in ranges if st < limit]
     ctx = multiprocessing.get_context(start_method)
 
+    total, n_reviews, read_s, score_s, merge_s = {}, 0, 0.0, 0.0, 0.0
     t0 = time.perf_counter()
     with ProcessPoolExecutor(max_workers=workers, mp_context=ctx) as pool:
         futures = [pool.submit(score_range, path, s, e) for s, e in ranges]
         t1 = time.perf_counter()
-        results = [f.result() for f in futures]          # always in range order
+        for i, f in enumerate(futures):                  # range order, not finishing order
+            partial, n, r, sc = f.result()
+            n_reviews += n
+            read_s += r
+            score_s += sc
+            tm = time.perf_counter()
+            merged = merge(total, partial)
+            if merged is not None:                       # merge may return a new object
+                total = merged
+            merge_s += time.perf_counter() - tm
+            futures[i] = f = partial = None              # free the partial result
     t2 = time.perf_counter()
 
-    total = {}
-    for partial, _n, _r, _s in results:                  # sorted order: same result every run
-        merged = merge(total, partial)
-        if merged is not None:                           # merge may return a new object
-            total = merged
-    t3 = time.perf_counter()
-
     metrics = {
-        "n_reviews": sum(r[1] for r in results),
-        "read_s": sum(r[2] for r in results),            # CPU-seconds, added over all workers
-        "score_s": sum(r[3] for r in results),
+        "n_reviews": n_reviews,
+        "read_s": read_s,                                # CPU-seconds, added over all workers
+        "score_s": score_s,
         "submit_s": t1 - t0,
-        "collect_s": t2 - t1,
-        "merge_s": t3 - t2,
+        "collect_s": t2 - t1,                            # waiting + merging (overlapped)
+        "merge_s": merge_s,                              # time spent merging (inside collect)
         "n_batches": len(ranges),
     }
     return total, metrics

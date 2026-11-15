@@ -84,5 +84,5 @@ sbatch --array=1-5 jobs/sequential.sbatch  # full baseline on fortran, 5 repetit
 
 ## Open items
 - All timed runs of every version on fortran, so speedups use T(1) = 2,781.0 s.
-- First process-pool result (D): 8 workers, 12.2 min, so 46.4 / 12.2 = 3.8x. That job had 8 Slurm CPUs = 4 physical cores; to be repeated with 16 CPUs (8 cores).
+- Process pool (D, fortran, merging results as they arrive): 8 workers on 8 Slurm CPUs (4 physical cores): 633 s, speedup 2,781 / 633 = 4.39x. This is above the Amdahl limit for 4 cores (3.9x), so the second hardware thread of each core adds about 12 %. 16 workers: 365 s, 7.62x. Speedups use medians on both sides.
 - Add the merge cost measured by D to the serial fraction.

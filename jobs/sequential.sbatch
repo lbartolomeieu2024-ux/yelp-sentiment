@@ -5,6 +5,7 @@
 #   sbatch --array=2-5 jobs/sequential.sbatch    # then the other 4 repetitions
 #SBATCH --job-name=seq-full
 #SBATCH --partition=cpu
+#SBATCH --nodelist=fortran
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=8G
 #SBATCH --time=03:00:00

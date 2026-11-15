@@ -1,0 +1,23 @@
+	Command being timed: "python scripts/run_processes.py --input /home/pc36/data/yelp/yelp_academic_dataset_review.json --workers 2 --batch-size 67108864 --repetition 2 --output /home/pc44/scratch/proc_table_w2_rep2.csv --results results/processes.csv --extra results/processes_extra.csv"
+	User time (seconds): 4745.43
+	System time (seconds): 17.89
+	Percent of CPU this job got: 198%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 40:03.23
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 3411812
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 13934257
+	Voluntary context switches: 7469
+	Involuntary context switches: 138597
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 412840
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

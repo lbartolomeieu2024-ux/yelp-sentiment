@@ -3,3 +3,4 @@ polars
 pyarrow
 dask[dataframe]
 pytest
+matplotlib

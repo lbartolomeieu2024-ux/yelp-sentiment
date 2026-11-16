@@ -22,4 +22,4 @@ Speedup and efficiency of the process pool against the sequential baseline, for 
    A quick test on the 100k sample (2 workers): `sbatch --cpus-per-task=2 --array=1 jobs/processes.sbatch`
 3. Draw the plot from the CSV files: `python scripts/plot_scaling.py`
 
-It reads `results/sequential.csv` (sequential runs) and `results/processes.csv` (one row per pool run) and writes `results/scaling_plot.png` and `results/scaling_table.csv`. The baseline is the median of the sequential runs on the same node as the pool runs. The plot also shows the ideal line S = p and an Amdahl-style fit T(p) = a + b/p.
+It reads `results/sequential.csv` (sequential runs) and `results/processes.csv` (one row per pool run) and writes `results/scaling_plot.png` and `results/scaling_table.csv`. The baseline is the same program with one worker (median of the pool runs with 1 worker, as in Lecture 16). While those runs do not exist it falls back to the sequential runs on the same node and skips the Amdahl curve. The plot shows time, speedup (with the ideal line S = n and Amdahl's law) and efficiency, and the table also gives the serial fraction e estimated from each speedup.

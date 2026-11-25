@@ -27,6 +27,7 @@ def parse_args(description="", add_arguments=None):
     p.add_argument("--output", default="results/tables/out.csv", help="where to write the output table")
     p.add_argument("--results", default="results/final/runs.csv", help="CSV that gets one row per run")
     p.add_argument("--repetition", type=int, default=1, help="repetition number (1-5)")
+    p.add_argument("--cache", choices=["warm", "cold"], default="warm", help="page cache state at start (set by whoever launches the run)")
     if add_arguments:
         add_arguments(p)
     args = p.parse_args()
@@ -123,7 +124,7 @@ def report(args, version, timer, stats, import_s, config=""):
         "read_s": round(read_s, 3), "score_s": round(score_s, 3), "aggregate_s": round(aggregate_s, 4),
         "startup_s": round(startup, 3), "compute_s": round(compute, 3), "merge_s": round(merge_s, 4),
         "table_s": round(table, 3), "write_s": round(write, 3), "idle_s": round(idle_s, 3),
-        "config": config, "cpus": os.environ.get("SLURM_CPUS_PER_TASK", ""),
+        "config": config, "cache": args.cache, "cpus": os.environ.get("SLURM_CPUS_PER_TASK", ""),
         "node": platform.node(), "slurm_job_id": os.environ.get("SLURM_JOB_ID", ""),
         "node_load": load, "date": datetime.now().isoformat(timespec="seconds"),
     })

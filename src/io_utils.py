@@ -8,7 +8,7 @@ import os
 RESULT_COLUMNS = [
     "version", "workers", "n_reviews", "repetition", "elapsed_s",
     "read_s", "score_s", "aggregate_s", "startup_s", "compute_s",
-    "merge_s", "table_s", "write_s", "idle_s", "config", "cpus",
+    "merge_s", "table_s", "write_s", "idle_s", "config", "cpus", "cache",
     "node", "slurm_job_id", "node_load", "date",
 ]
 

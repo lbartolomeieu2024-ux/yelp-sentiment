@@ -48,7 +48,7 @@ def main():
     p.add_argument("--input", required=True)
     p.add_argument("--output-dir", required=True)
     p.add_argument("--chunk-mb", type=float, default=256)
-    p.add_argument("--results", default="results/conversion.csv")
+    p.add_argument("--results", default="results/final/conversion.csv")
     a = p.parse_args()
     inp = os.path.expanduser(a.input)
     out = os.path.expanduser(a.output_dir)

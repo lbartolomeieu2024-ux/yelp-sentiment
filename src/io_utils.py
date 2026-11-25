@@ -58,7 +58,7 @@ def append_result_row(path, row):
     with open(path, "a", newline="") as f:
         fcntl.flock(f, fcntl.LOCK_EX)
         try:
-            w = csv.DictWriter(f, fieldnames=RESULT_COLUMNS)
+            w = csv.DictWriter(f, fieldnames=RESULT_COLUMNS, lineterminator="\n")
             if os.fstat(f.fileno()).st_size == 0:
                 w.writeheader()
             w.writerow({k: row.get(k, "") for k in RESULT_COLUMNS})

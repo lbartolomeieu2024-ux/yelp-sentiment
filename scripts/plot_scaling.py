@@ -1,6 +1,6 @@
 """Scaling plot for the Yelp sentiment project (Lecture 16 recipe).
 
-Reads results/processes.csv (one row per pool run) and results/sequential.csv and draws four panels:
+Reads results/pilot/processes.csv (one row per pool run) and results/pilot/sequential.csv and draws four panels:
   time        : median pool time (min-max as error bars) vs workers, with the ideal T1 / n
   speedup     : S(n) = T1 / Tn vs workers, with the ideal line S = n
   efficiency  : E(n) = S(n) / n
@@ -19,7 +19,7 @@ If e stays flat, Amdahl explains the plot; if it grows with c, something else is
 
 Usage (from the repo folder):
   python scripts/plot_scaling.py
-  python scripts/plot_scaling.py --seq results/sequential.csv --proc results/processes.csv \
+  python scripts/plot_scaling.py --seq results/pilot/sequential.csv --proc results/pilot/processes.csv \
          --out results/scaling_plot.png --table results/scaling_table.csv
 """
 import argparse
@@ -30,8 +30,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--seq", default="results/sequential.csv")
-ap.add_argument("--proc", default="results/processes.csv")
+ap.add_argument("--seq", default="results/pilot/sequential.csv")
+ap.add_argument("--proc", default="results/pilot/processes.csv")
 ap.add_argument("--out", default="results/scaling_plot.png")
 ap.add_argument("--table", default="results/scaling_table.csv")
 ap.add_argument("--cpus-per-core", type=int, default=2, help="hardware threads per core")

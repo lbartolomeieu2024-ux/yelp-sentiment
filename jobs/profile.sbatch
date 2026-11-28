@@ -23,7 +23,7 @@ mkdir -p "$OUT"
 RUNS="$OUT/profile_runs.csv"           # clean runs, nothing attached: these are the numbers we report
 EXTRA="$OUT/instrumented_runs.csv"     # runs under time/cProfile/strace: kept apart
 TABLE=~/scratch/seq_100k_table.csv     # output table stays outside the repo (Yelp licence)
-SEQ="python scripts/run_sequential.py --input $SAMPLE --output $TABLE"
+SEQ="python scripts/run_sequential_profile.py --input $SAMPLE --output $TABLE"
 
 # 0. Where we ran: node, CPU model, load (to explain outliers later)
 {
@@ -45,7 +45,7 @@ for rep in 1 2 3; do
 done
 
 # 3. cProfile: which functions use the time (it slows Python ~3-4x: read it as shares, not seconds)
-python -m cProfile -o "$OUT/cprofile.prof" scripts/run_sequential.py \
+python -m cProfile -o "$OUT/cprofile.prof" scripts/run_sequential_profile.py \
        --input $SAMPLE --output $TABLE --results "$EXTRA"
 python - "$OUT" > "$OUT/cprofile_top.txt" <<'EOF'
 import pstats, sys

@@ -12,3 +12,4 @@ slurm-*.out
 *.log
 .ipynb_checkpoints/
 
+results_test/

@@ -7,8 +7,9 @@ import os
 
 RESULT_COLUMNS = [
     "version", "workers", "n_reviews", "repetition", "elapsed_s",
-    "read_s", "score_s", "aggregate_s", "node", "slurm_job_id",
-    "node_load", "date",
+    "read_s", "score_s", "aggregate_s", "startup_s", "compute_s",
+    "merge_s", "table_s", "write_s", "idle_s", "config", "cpus", "cache",
+    "node", "slurm_job_id", "node_load", "date",
 ]
 
 
@@ -57,7 +58,7 @@ def append_result_row(path, row):
     with open(path, "a", newline="") as f:
         fcntl.flock(f, fcntl.LOCK_EX)
         try:
-            w = csv.DictWriter(f, fieldnames=RESULT_COLUMNS)
+            w = csv.DictWriter(f, fieldnames=RESULT_COLUMNS, lineterminator="\n")
             if os.fstat(f.fileno()).st_size == 0:
                 w.writeheader()
             w.writerow({k: row.get(k, "") for k in RESULT_COLUMNS})

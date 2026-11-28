@@ -7,11 +7,12 @@ import argparse
 import csv
 import os
 import platform
-import time
-from contextlib import contextmanager
 from datetime import datetime
 
 from src.io_utils import append_result_row
+# The timing code lives in src/timing.py, one copy for every version. Timer and TimedIterator are
+# imported here so that "from src.run_common import Timer, TimedIterator" keeps working.
+from src.timing import Timer, TimedIterator, idle_seconds  # noqa: F401
 
 
 def parse_args(description="", add_arguments=None):
@@ -73,25 +74,6 @@ def write_table(rows, path):
         w.writerows(rows)
 
 
-class Timer:
-    """Adds up the elapsed (wall-clock) time of named stages.
-
-    Usage:  with timer("compute"): ...
-    The total of each stage, in seconds, is read from timer.seconds["compute"].
-    """
-
-    def __init__(self):
-        self.seconds = {}
-
-    @contextmanager
-    def __call__(self, name):
-        t0 = time.perf_counter()
-        try:
-            yield
-        finally:
-            self.seconds[name] = self.seconds.get(name, 0.0) + time.perf_counter() - t0
-
-
 def report(args, version, timer, stats, import_s, config=""):
     """Print the summary of one run and append one row to the results CSV.
 
@@ -111,7 +93,7 @@ def report(args, version, timer, stats, import_s, config=""):
     aggregate_s = stats.get("aggregate_s", 0.0)
     merge_s = stats.get("merge_s", 0.0)
     # time the workers could have worked but did not (read, score and aggregate are added over all workers)
-    idle_s = args.workers * compute - (read_s + score_s + aggregate_s)
+    idle_s = idle_seconds(args.workers, compute, read_s + score_s + aggregate_s)
     load = node_load()
 
     print(f"{version} | {stats['n_reviews']} reviews | workers {args.workers} | startup {startup:.2f}s"
@@ -128,30 +110,3 @@ def report(args, version, timer, stats, import_s, config=""):
         "node": platform.node(), "slurm_job_id": os.environ.get("SLURM_JOB_ID", ""),
         "node_load": load, "date": datetime.now().isoformat(timespec="seconds"),
     })
-
-
-class TimedIterator:
-    """Wraps an iterator and adds up the time spent producing its items.
-
-    The sentiment code asks for one review, scores it and asks for the next one,
-    so reading and scoring happen in the same loop. Timing each "give me the
-    next item" separates them. Attributes: count (items read) and seconds
-    (total time spent reading).
-    """
-
-    def __init__(self, iterable):
-        self._it = iter(iterable)
-        self.count = 0
-        self.seconds = 0.0
-
-    def __iter__(self):
-        return self
-
-    def __next__(self):
-        t0 = time.perf_counter()
-        try:
-            item = next(self._it)
-        finally:
-            self.seconds += time.perf_counter() - t0
-        self.count += 1
-        return item

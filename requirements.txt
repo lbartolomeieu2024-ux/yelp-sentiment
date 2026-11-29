@@ -1,5 +1,5 @@
 vaderSentiment
 polars
 pyarrow
-dask[dataframe]
+dask[dataframe,distributed]
 pytest

@@ -27,7 +27,7 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 POLARS_MAX_THR
 mkdir -p "$OUT/profile" ~/scratch
 
 echo "job=$SLURM_JOB_ID rep=$REP workers=$WORKERS batch=$BATCH node=$(hostname) cpus=$SLURM_CPUS_ON_NODE $(taskset -cp $$) | load: $(cat /proc/loadavg)"
-/usr/bin/time -v python scripts/run_processes.py \
+/usr/bin/time -v python scripts/run_processes_pilot.py \
     --input "$INPUT" --workers "$WORKERS" --batch-size "$BATCH" --repetition "$REP" \
     --output ~/scratch/proc_table_w${WORKERS}_rep${REP}.csv \
     --results "$OUT/processes.csv" --extra "$OUT/processes_extra.csv" \

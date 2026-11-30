@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Process-pool version (Member D), pilot script.
 
-This is the script of the pilot runs in results/pilot/ (jobs/processes.sbatch): it also writes
+This is the script of the pilot runs in results/pilot/ (jobs/old/processes.sbatch): it also writes
 the pool-only metrics CSV (--extra). The version used in the comparison is
 scripts/run_processes.py, built from scripts/run_template.py.
 

@@ -6,7 +6,7 @@
 # of p x N_PER_WORKER reviews made by jobs/make_weak_inputs.sbatch. The parallel
 # versions run with p workers, and the sequential version runs with 1 worker on
 # the same sample (what one worker needs for the p times bigger problem).
-# There is one folder per problem size, $OUT_ROOT/n<reviews>/runs.csv, so the
+# There is one folder per problem size, $OUT_ROOT/n<reviews>/timings/job<id>/, so the
 # files of different sizes never overwrite each other.
 #
 # Every repetition is one job, and the queue takes MAX_QUEUED jobs of a user at
@@ -160,5 +160,5 @@ elif [ "$left" -gt 0 ]; then
     echo "queue full ($in_queue of $MAX_QUEUED jobs, $n_reps more do not fit): submitted $submitted now, $skipped earlier, $left left."
     echo "Run the same command again when jobs have finished (squeue -u \$USER), or add WAIT=1."
 else
-    echo "all configurations are submitted ($submitted now, $skipped earlier). Results: $OUT_ROOT/n*/runs.csv"
+    echo "all configurations are submitted ($submitted now, $skipped earlier). Results: $OUT_ROOT/n*/timings/job*/*.csv"
 fi

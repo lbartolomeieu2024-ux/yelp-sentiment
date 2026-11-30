@@ -11,12 +11,24 @@
 set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
 
-# ---- settings: defaults are for TESTS; override with environment variables for the real runs ----
+# ---- settings: full data by default; DATASET=sample selects the matching 10k inputs ----
 : "${VERSION:?set VERSION (sequential, processes, dask, polars or template)}"
 : "${WORKERS:?set WORKERS}"
-INPUT_JSON=${INPUT_JSON:-$HOME/data/yelp/sample_10k.json}
-INPUT_PARQUET=${INPUT_PARQUET:-$HOME/data/yelp/parquet_64}
-OUT=${OUT:-results_test}                 # real runs: OUT=results/final
+DATASET=${DATASET:-full}
+case "$DATASET" in
+    full)
+        DEFAULT_JSON="$HOME/data/yelp/yelp_academic_dataset_review.json"
+        DEFAULT_PARQUET="$HOME/data/yelp/parquet_64"
+        DEFAULT_OUT=results/final ;;
+    sample)
+        DEFAULT_JSON="$HOME/data/yelp/sample_10k.json"
+        DEFAULT_PARQUET="$HOME/data/yelp/sample_10k_parquet"
+        DEFAULT_OUT=results/final/sample ;;
+    *) echo "ERROR: DATASET must be full or sample" >&2; exit 1 ;;
+esac
+INPUT_JSON=${INPUT_JSON:-$DEFAULT_JSON}
+INPUT_PARQUET=${INPUT_PARQUET:-$DEFAULT_PARQUET}
+OUT=${OUT:-$DEFAULT_OUT}
 CACHE=${CACHE:-warm}                     # warm or cold, written to the results CSV
 N_REVIEWS=${N_REVIEWS:-}                 # empty = all reviews
 EXTRA=${EXTRA:-}                         # version-specific options, e.g. "--batch-size 67108864"
@@ -29,6 +41,11 @@ case "$VERSION" in
     dask|polars) INPUT=$INPUT_PARQUET ;;
     *)           INPUT=$INPUT_JSON ;;
 esac
+if [ ! -f "$INPUT" ] && [ ! -d "$INPUT" ]; then
+    echo "ERROR: $DATASET input not found: $INPUT" >&2
+    echo "Sample Parquet must be converted from the same sample_10k.json; use INPUT_JSON/INPUT_PARQUET for custom paths." >&2
+    exit 1
+fi
 
 NARGS=()
 if [ -n "$N_REVIEWS" ]; then NARGS=(--n-reviews "$N_REVIEWS"); fi
@@ -42,14 +59,31 @@ fi
 
 RUN_ID=${SLURM_ARRAY_JOB_ID:-$SLURM_JOB_ID}
 TABLE_DIR="$TABLE_ROOT/job$RUN_ID"
-mkdir -p "$OUT/profile" "$TABLE_DIR"
+NAME="${VERSION}_w${WORKERS}_rep${REP}"
+TIMING_DIR="$OUT/timings/job$RUN_ID"
+PROFILE_DIR="$OUT/profiles/job$RUN_ID/$NAME"
+PARGS=()
+if [[ " $EXTRA " == *" --profile "* ]]; then
+    mkdir -p "$(dirname "$PROFILE_DIR")"
+    RESOURCE_REPORT="${PROFILE_DIR}_time_v.txt"
+    PARGS=(--profile-dir "$PROFILE_DIR")
+else
+    mkdir -p "$TIMING_DIR"
+    RESOURCE_REPORT="$TIMING_DIR/${NAME}_time_v.txt"
+    if [ -e "$TIMING_DIR/$NAME.csv" ]; then
+        echo "ERROR: timing file already exists: $TIMING_DIR/$NAME.csv" >&2
+        exit 1
+    fi
+fi
+mkdir -p "$TABLE_DIR"
 echo "output=$TABLE_DIR/${VERSION}_w${WORKERS}_rep${REP}.csv reference=$REFERENCE_TABLE"
+echo "dataset=$DATASET input=$INPUT n_reviews=${N_REVIEWS:-all} timings=$TIMING_DIR/$NAME.csv profiles=$PROFILE_DIR"
 echo "job=$SLURM_JOB_ID version=$VERSION rep=$REP workers=$WORKERS cpus=$SLURM_CPUS_PER_TASK node=$(hostname) | load: $(cat /proc/loadavg)"
 /usr/bin/time -v .venv/bin/python "scripts/run_${VERSION}.py" \
     --input "$INPUT" --workers "$WORKERS" ${NARGS[@]+"${NARGS[@]}"} \
     --repetition "$REP" --cache "$CACHE" \
     ${RARGS[@]+"${RARGS[@]}"} \
     --output "$TABLE_DIR/${VERSION}_w${WORKERS}_rep${REP}.csv" \
-    --results "$OUT/runs.csv" $EXTRA \
-    2> "$OUT/profile/time_v_${VERSION}_w${WORKERS}_job${RUN_ID}_rep${REP}.txt"
+    --results "$TIMING_DIR/$NAME.csv" ${PARGS[@]+"${PARGS[@]}"} $EXTRA \
+    2> "$RESOURCE_REPORT"
 echo "load after: $(cat /proc/loadavg)"

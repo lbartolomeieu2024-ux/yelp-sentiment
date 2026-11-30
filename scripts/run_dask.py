@@ -175,7 +175,7 @@ def main():
     args = parse_args(__doc__, add_arguments=add_options)
     check_reference(args, VERSION)
     warm_up()  # fixed synthetic examples; before engine startup, untimed/unprofiled
-    profiles = Profiles(args.output + ".profiles") if args.profile else None
+    profiles = Profiles(args.profile_dir or args.output + ".profiles") if args.profile else None
     timer = Timer(profiles)
     with timer("startup"):
         engine = start_engine(args)

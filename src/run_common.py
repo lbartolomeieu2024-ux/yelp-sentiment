@@ -34,6 +34,7 @@ def parse_args(description="", add_arguments=None):
     p.add_argument("--cache", choices=["warm", "cold"], default="warm", help="page cache state at start (set by whoever launches the run)")
     p.add_argument("--profile", action="store_true",
                    help="save separate stage profiles beside the output; do not log benchmark timings")
+    p.add_argument("--profile-dir", default=None, help="optional directory for stage profiles")
     if add_arguments:
         add_arguments(p)
     args = p.parse_args()
@@ -43,6 +44,8 @@ def parse_args(description="", add_arguments=None):
     args.input = os.path.expanduser(args.input)
     args.output = os.path.expanduser(args.output)
     args.results = os.path.expanduser(args.results)
+    if args.profile_dir is not None:
+        args.profile_dir = os.path.expanduser(args.profile_dir)
     if args.reference is not None:
         args.reference = os.path.expanduser(args.reference)
     return args

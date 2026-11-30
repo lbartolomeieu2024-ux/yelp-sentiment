@@ -1,6 +1,6 @@
 # Sequential baseline and profiling
 
-- Scripts: `scripts/run_sequential.py`, `jobs/profile.sbatch`, `jobs/sequential.sbatch`.
+- Scripts: `scripts/run_sequential.py`, `jobs/old/profile.sbatch`, `jobs/old/sequential.sbatch`.
 - Input: `sample_100k.json`, 100,000 real Yelp reviews (seed 42, made by B with `make_sample.py`), and the full file (6,990,280 reviews, 5.0 GB).
 - Profiling: julia (AMD EPYC 9745, L3 512 MiB), job 29163, 1 CPU, 4 GB.
 - Full baseline: 5 repetitions on fortran (AMD EPYC 9755, L3 1 GiB), array job 30095, 1 CPU, 8 GB, 15 Nov 2026. Fortran is the node the parallel versions use. A first pilot run on julia (job 29165, 13 Nov) is kept for comparison.
@@ -78,8 +78,8 @@ Maximum speedup with infinite workers: 1/s ≈ 136. These are upper bounds: they
 ```bash
 source ~/yelp-venv/bin/activate
 cd ~/yelp-sentiment
-sbatch jobs/profile.sbatch                 # 100k profiling, ~10 min
-sbatch --array=1-5 jobs/sequential.sbatch  # full baseline on fortran, 5 repetitions, ~47 min each
+sbatch jobs/old/profile.sbatch                 # 100k profiling, ~10 min
+sbatch --array=1-5 jobs/old/sequential.sbatch  # full baseline on fortran, 5 repetitions, ~47 min each
 ```
 
 ## Open items

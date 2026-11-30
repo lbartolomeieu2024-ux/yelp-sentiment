@@ -1,6 +1,6 @@
 #!/bin/bash
 # Profiling of the sequential baseline on a 100k-review sample (Member C).
-# Submit from the repo folder:   sbatch jobs/profile.sbatch
+# Submit from the repo folder:   sbatch jobs/old/profile.sbatch
 #SBATCH --job-name=seq-profile
 #SBATCH --partition=cpu
 #SBATCH --cpus-per-task=1x

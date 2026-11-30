@@ -2,7 +2,7 @@
 # Run the Polars pipeline as a Slurm batch job. Submit from the repository root.
 # INPUT must name a Parquet file or folder accessible from the compute node.
 # Start with one small run; use --array=1-5%1 for five repetitions, one at a time.
-# Example: INPUT=/path/to/sample_10k_parquet sbatch jobs/polars.sbatch
+# Example: INPUT=/path/to/sample_10k_parquet sbatch jobs/old/polars.sbatch
 #SBATCH --job-name=polars
 #SBATCH --partition=cpu
 #SBATCH --nodelist=fortran

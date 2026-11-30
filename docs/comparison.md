@@ -1,0 +1,66 @@
+# Comparing completed benchmark runs
+
+Each shared job saves one measurement per repetition. The analysis reads those
+measurements after the jobs finish; it does not rerun scoring or validation.
+
+```bash
+# Full data
+.venv/bin/python scripts/analysis/compare_runs.py
+
+# Prepared sample
+.venv/bin/python scripts/analysis/compare_runs.py --dir results/final/sample
+
+# Compute time instead of elapsed compute + table + write time
+.venv/bin/python scripts/analysis/compare_runs.py --metric compute_s
+```
+
+Results are organized as follows (sample runs use `results/final/sample/`):
+
+```text
+results/final/
+  timings/job123/dask_w4_rep1.csv
+  timings/job123/dask_w4_rep1_time_v.txt
+  profiles/job124/dask_w4_rep1/startup.prof
+  profiles/job124/dask_w4_rep1/compute.prof
+  profiles/job124/dask_w4_rep1_time_v.txt
+  summaries/comparison.csv
+```
+
+Sentiment tables used for validation remain under `TABLE_ROOT/job<id>/`, normally
+`~/scratch/yelp_tables/job<id>/`. Profiling runs validate their output but produce
+no benchmark timing row. Existing saved files are not moved or renamed.
+
+The comparison keeps version, configuration, worker count, review count, cache
+label, node and allocated CPUs separate. It reports the median, minimum, maximum
+and number of distinct repetitions, together with stage medians. A group needs
+at least five repetitions to be complete. Stage medians are calculated
+individually; their sum need not equal the median total.
+
+Speedup is the sequential one-worker median divided by the candidate median.
+The sequential baseline must have the same review count, node, cache label and
+timing/warm-up protocol. An incomplete, missing or ambiguous baseline leaves
+speedup blank and adds an explanatory status. CPU allocations are reported and
+kept separate within each approach; this does not establish a same-job,
+same-CPU pandas/Polars comparison.
+
+Select runs that used the same reviews and code revision. Review counts alone
+cannot establish input identity. If you rerun an experiment, select the desired
+job folders explicitly rather than mixing submissions with repeated repetition
+numbers:
+
+```bash
+.venv/bin/python scripts/analysis/compare_runs.py \
+  --runs 'results/final/timings/job123/*.csv' \
+         'results/final/timings/job125/*.csv'
+```
+
+Duplicate repetition numbers within a group are rejected. Select five sequential
+measurements as well as the candidate measurements; a single reference-creation
+run is sufficient for correctness validation but not for a timing comparison.
+
+Weak scaling uses `scripts/analysis/weak_scaling_comparison.py`, with the same
+shared median/repetition functions in `src/comparison.py`. It reads
+`results/final/weak/n<reviews>/timings/job<id>/*.csv` and writes its existing
+efficiency table and plot under `results/final/weak/summaries/`. Older weak-scaling
+`n<reviews>/runs.csv` files remain supported. The regular comparison reads only
+its direct `timings/` folder, keeping sample, weak-scaling and profile runs apart.

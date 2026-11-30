@@ -1,9 +1,9 @@
 #!/bin/bash
 # Process-pool version (Member D). Workers = --cpus-per-task, so they can never disagree.
 # Submit from the repo folder; choose CPUs and repetitions on the command line:
-#   sbatch --cpus-per-task=2 --array=1 jobs/processes.sbatch              # test on the 100k sample
+#   sbatch --cpus-per-task=2 --array=1 jobs/old/processes.sbatch              # test on the 100k sample
 #   INPUT=/home/pc36/data/yelp/yelp_academic_dataset_review.json OUT=results \
-#     sbatch --cpus-per-task=8 --array=1-3%1 jobs/processes.sbatch        # full file, one rep at a time
+#     sbatch --cpus-per-task=8 --array=1-3%1 jobs/old/processes.sbatch        # full file, one rep at a time
 #SBATCH --job-name=proc
 #SBATCH --partition=cpu
 #SBATCH --cpus-per-task=2

@@ -52,7 +52,7 @@ every sample: that is T(1, N) and also what one worker needs for the bigger prob
   waiting instead. If Slurm accepts more than 8, raise `MAX_QUEUED`.
 - A configuration that failed: delete its line in `submitted.csv` (or use `FORCE=1`) and run the command again.
 - Before repeating a version (for example after a change in the merge), move its old rows out of
-  `results/final/weak/`: rows of the same version and `config` are pooled.
+  `results/final/weak/`: duplicate repetition numbers are rejected; select the desired experiment with `--runs`.
 - Time: about 1.4 hours per repetition for the sequential version (the sum of the estimates above), so about
   7 hours for 5 repetitions. A version that does not scale costs the same. A version that scales needs
   about 10 minutes per repetition. Jobs run one at a time (`--dependency=singleton`), so plan about 16 hours
@@ -60,9 +60,9 @@ every sample: that is T(1, N) and also what one worker needs for the bigger prob
 
 ## 3. Table and plot
 
-    .venv/bin/python scripts/analysis/weak_scaling.py                               # elapsed_s = compute + table + write
-    .venv/bin/python scripts/analysis/weak_scaling.py --metric compute_s            # only the compute stage
-    .venv/bin/python scripts/analysis/weak_scaling.py --dir results_test/weak --n-per-worker 200    # the test runs
+    .venv/bin/python scripts/analysis/weak_scaling_comparison.py                               # elapsed_s = compute + table + write
+    .venv/bin/python scripts/analysis/weak_scaling_comparison.py --metric compute_s            # only the compute stage
+    .venv/bin/python scripts/analysis/weak_scaling_comparison.py --dir results_test/weak --n-per-worker 200    # the test runs
 
 | Column | Meaning |
 |---|---|
@@ -105,3 +105,5 @@ first with `VERSIONS=sequential` if the references do not yet exist.
 job. Every candidate validates its saved output before logging a timing row.
 Tables from new shared-job submissions live in unique job-ID folders under
 `~/scratch/yelp_tables/`; the timing CSV layout is unchanged.
+
+New job measurements are saved under `n<reviews>/timings/job<id>/`; profiling runs use `n<reviews>/profiles/job<id>/`. The comparison writes its table and plot under `summaries/`. Older `n<reviews>/runs.csv` files remain readable; select either old or new runs with `--runs` if both contain the same repetitions.

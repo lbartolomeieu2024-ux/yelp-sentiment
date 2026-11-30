@@ -57,11 +57,11 @@ On 2,000 reviews, the table must be identical to the sequential one:
     python scripts/run_sequential.py --input ~/data/yelp/sample_10k.json --n-reviews 2000 --output /tmp/seq.csv --results /tmp/r.csv
     python scripts/run_<name>.py --input <matching-JSON-or-Parquet-input> --n-reviews 2000 --workers 2 --output /tmp/new.csv --results /tmp/r.csv --reference /tmp/seq.csv
 
-Then run it through the shared job (results go to `results_test/`, not committed):
+Then run it through the shared job (set `OUT=results_test` for this small pilot):
 
-    REFERENCE_TABLE=/path/to/sequential_2000.csv VERSIONS=<name> WORKER_LIST=2 REPS=1 N_REVIEWS=2000 bash jobs/submit_all.sh
+    OUT=results_test REFERENCE_TABLE=/path/to/sequential_2000.csv VERSIONS=<name> WORKER_LIST=2 REPS=1 N_REVIEWS=2000 bash jobs/submit_all.sh
 
-Check that the row in `results_test/runs.csv` has your version name, `cpus` = 2 x workers and
+Check that the timing row in `results_test/timings/job<id>/` has your version name, `cpus` = 2 x workers and
 the stage times filled in.
 
 ## 5. Real runs
@@ -69,7 +69,7 @@ the stage times filled in.
 A and B submit the real runs (one submitter, 64-CPU group limit):
 `REFERENCE_TABLE=/path/to/full_sequential.csv OUT=results/final bash jobs/submit_all.sh`. Each version gets the same jobs: 2, 4, 8, 16 and
 32 workers, 5 repetitions. Slurm CPUs are hardware threads, so a job with W workers asks for
-2 x W CPUs. Results are appended to `results/final/runs.csv`.
+2 x W CPUs. Each job saves its own timing CSV in `results/final/timings/job<id>/`.
 
 ## Automatic output validation
 
@@ -121,3 +121,19 @@ separate from earlier measurements made without this warm-up protocol.
 Dask records `max_in_flight_per_worker=2` for its default scheduling policy and
 `slurm_75pct_per_worker` for derived memory, keeping the config stable across
 worker counts. Explicit overrides remain distinct; effective values are logged.
+
+## Full data or prepared sample
+
+`submit_all.sh` defaults to `DATASET=full`, using the full JSON at
+`~/data/yelp/yelp_academic_dataset_review.json` and its matching Parquet folder
+`~/data/yelp/parquet_64/`. Every selected file is processed completely unless
+`N_REVIEWS` is explicitly supplied. Timing rows go to `results/final/timings/job<id>/<version>_w<workers>_rep<rep>.csv`.
+
+Use `DATASET=sample` to select `~/data/yelp/sample_10k.json` and its matching
+`~/data/yelp/sample_10k_parquet/`. Sample timing rows go to
+`results/final/sample/timings/job<id>/`. The Parquet sample must be prepared from that
+exact JSON; it is not the full Parquet folder with an assumed matching prefix.
+`INPUT_JSON`, `INPUT_PARQUET`, and `OUT` remain explicit overrides (also used by
+weak scaling). Clear old exported overrides when switching back to defaults.
+Always use a sequential reference for the same selected dataset and row limit.
+The selected dataset/input/output are printed in the job log.

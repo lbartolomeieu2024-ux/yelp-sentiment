@@ -1,8 +1,8 @@
 """Build the weak-scaling efficiency table and plot from the results CSVs.
 
 Weak scaling (Lecture 16) gives n times the work to n workers. This script
-reads the runs of the weak-scaling experiment (jobs/submit_weak.sh): one
-runs.csv per problem size, in <dir>/n<reviews>/. A run belongs to the experiment
+reads the runs of the weak-scaling experiment (jobs/submit_weak.sh): separate
+timing CSVs per problem size, in <dir>/n<reviews>/timings/job<id>/. A run belongs to the experiment
 when its problem has workers x N reviews, where N is the reviews per worker.
 The sequential version always has 1 worker and is kept for every problem size.
 
@@ -15,18 +15,18 @@ T(1, N) is the same version with ONE worker (Lecture 16). A version without
 1-worker runs is compared with the sequential version on N reviews, and the
 table says which baseline was used.
 
-The script writes <dir>/weak_scaling_table.csv and <dir>/weak_scaling_plot.png,
+The script writes <dir>/summaries/weak_scaling_table.csv and <dir>/summaries/weak_scaling_plot.png,
 and prints the table. With --metric compute_s the two files end in _compute, so
 both views can be kept.
 
 Usage (from the repository root)
 --------------------------------
 The final results in results/final/weak, with N = 200,000:
-  python scripts/analysis/weak_scaling.py
+  python scripts/analysis/weak_scaling_comparison.py
 The test runs:
-  python scripts/analysis/weak_scaling.py --dir results_test/weak --n-per-worker 200
+  python scripts/analysis/weak_scaling_comparison.py --dir results_test/weak --n-per-worker 200
 Only the compute stage:
-  python scripts/analysis/weak_scaling.py --metric compute_s
+  python scripts/analysis/weak_scaling_comparison.py --metric compute_s
 """
 
 import argparse
@@ -34,10 +34,14 @@ import glob
 import os
 
 import pandas as pd
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from src.comparison import TIMES, load_runs, summarize_runs
 
 # These are the time columns of the results CSV, and the columns of the output
 # table in the order in which they are written.
-TIMES = ["elapsed_s", "compute_s", "merge_s", "table_s", "write_s", "startup_s", "idle_s", "read_s", "score_s", "aggregate_s"]
 COLUMNS = ["version", "config", "workers", "n_reviews", "runs", "median_s", "min_s", "max_s",
            "baseline", "t1_s", "efficiency", "efficiency_lo", "efficiency_hi", "efficiency_vs_sequential",
            "scaled_speedup", "linearity", "compute_s", "merge_s", "table_s", "write_s", "startup_s",
@@ -51,23 +55,6 @@ OTHER_COLORS = ["#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 MARKERS = {"processes": "o", "dask": "s", "polars": "^"}
 OTHER_MARKERS = ["D", "v", "P", "X", "*"]
 INK, INK_2, GRID, AXIS, GRAY = "#191919", "#666666", "#e7e7e7", "#c2c2c2", "#9c9c9c"
-
-
-def load_runs(paths):
-    """Read the runs.csv files and put all the runs in one table."""
-    # The columns are the ones of src/io_utils.py. Read version, config, and
-    # node as text, also when a column looks like a number.
-    text = {"version": str, "config": str, "node": str}
-    frames = [pd.read_csv(path, dtype=text).assign(source=path) for path in paths]
-    runs = pd.concat(frames, ignore_index=True)
-
-    # A time that a version did not measure is empty in the CSV and becomes NaN
-    # here. A missing text value becomes an empty string.
-    for name in ["workers", "n_reviews", "repetition", "node_load"] + TIMES:
-        runs[name] = pd.to_numeric(runs[name], errors="coerce") if name in runs else float("nan")
-    for name in ["config", "node"]:
-        runs[name] = runs[name].fillna("") if name in runs else ""
-    return runs
 
 
 def weak_table(runs, n_per_worker, metric="elapsed_s", sequential="sequential", baseline="same"):
@@ -88,15 +75,7 @@ def weak_table(runs, n_per_worker, metric="elapsed_s", sequential="sequential", 
     runs["p"] = runs["p"].round().astype(int)
 
     # Summarize the repetitions with their median and spread, not a single run.
-    table = runs.groupby(["version", "config", "p"], sort=True).agg(
-        n_reviews=("n_reviews", "first"), runs=(metric, "count"),
-        median_s=(metric, "median"), min_s=(metric, "min"), max_s=(metric, "max"),
-        compute_s=("compute_s", "median"), merge_s=("merge_s", "median"),
-        table_s=("table_s", "median"), write_s=("write_s", "median"), startup_s=("startup_s", "median"),
-        idle_s=("idle_s", "median"), read_s=("read_s", "median"), score_s=("score_s", "median"),
-        aggregate_s=("aggregate_s", "median"), load_max=("node_load", "max"),
-        nodes=("node", lambda s: "+".join(sorted(set(s) - {""}))),
-    ).reset_index()
+    table = summarize_runs(runs, ["version", "config", "p"], metric)
     table["n_reviews"] = table["n_reviews"].astype(int)
     seq_rows = table["version"] == sequential
     table["workers"] = table["p"].where(~seq_rows, 1)
@@ -299,7 +278,7 @@ def main():
     # Define the command-line options. RawDescriptionHelpFormatter keeps the
     # layout of the module docstring in the --help message.
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--dir", default="results/final/weak", help="folder of the experiment: reads <dir>/*/runs.csv")
+    ap.add_argument("--dir", default="results/final/weak", help="folder of the experiment: reads <dir>/n*/timings/job*/*.csv (also accepts old runs.csv files)")
     ap.add_argument("--runs", nargs="*", default=None, help="other runs.csv files to read instead (patterns allowed)")
     ap.add_argument("--n-per-worker", type=int, default=200_000, help="N, the reviews per worker")
     ap.add_argument("--metric", choices=["elapsed_s", "compute_s"], default="elapsed_s", help="the time that is compared")
@@ -308,21 +287,24 @@ def main():
     ap.add_argument("--sequential", default="sequential", help="name of the sequential version in the CSV")
     ap.add_argument("--versions", nargs="*", default=None, help="versions to keep (default: all; the sequential one is always kept)")
     ap.add_argument("--min-runs", type=int, default=5, help="repetitions the project asks for")
-    ap.add_argument("--table", default=None, help="output table (default: <dir>/weak_scaling_table.csv)")
-    ap.add_argument("--out", default=None, help="output plot (default: <dir>/weak_scaling_plot.png)")
+    ap.add_argument("--table", default=None, help="output table (default: <dir>/summaries/weak_scaling_table.csv)")
+    ap.add_argument("--out", default=None, help="output plot (default: <dir>/summaries/weak_scaling_plot.png)")
     ap.add_argument("--title", default=None, help="title of the plot")
     args = ap.parse_args()
 
     # Find the runs.csv files, one per problem size, and stop if there are none.
-    patterns = args.runs if args.runs else [os.path.join(args.dir, "*", "runs.csv")]
+    patterns = args.runs if args.runs else [os.path.join(args.dir, "n*", "timings", "job*", "*.csv"),
+                                                   os.path.join(args.dir, "n*", "runs.csv")]
     paths = sorted({path for pattern in patterns for path in glob.glob(os.path.expanduser(pattern))})
     if not paths:
         raise SystemExit(f"no runs.csv found in {patterns}: run jobs/submit_weak.sh first")
 
     # The compute view gets its own two files, so both views can be kept.
     tag = "" if args.metric == "elapsed_s" else "_" + args.metric[:-2]
-    table_path = args.table or os.path.join(args.dir, f"weak_scaling_table{tag}.csv")
-    plot_path = args.out or os.path.join(args.dir, f"weak_scaling_plot{tag}.png")
+    summary_dir = os.path.join(args.dir, "summaries")
+    os.makedirs(summary_dir, exist_ok=True)
+    table_path = args.table or os.path.join(summary_dir, f"weak_scaling_table{tag}.csv")
+    plot_path = args.out or os.path.join(summary_dir, f"weak_scaling_plot{tag}.png")
 
     # Build the table from the chosen versions, then save the table and the
     # plot. The sequential version is always kept, because it is a baseline.

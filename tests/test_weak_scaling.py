@@ -1,4 +1,4 @@
-"""Check the efficiency table and the plot made by scripts/analysis/weak_scaling.py.
+"""Check the efficiency table and the plot made by scripts/analysis/weak_scaling_comparison.py.
 
 No job is run here. Each test writes a few rows with known times, exactly as
 the shared job writes its results, and checks the numbers that the script
@@ -17,8 +17,8 @@ import pytest
 # tests are skipped when it is not installed.
 pd = pytest.importorskip("pandas")
 
-from scripts.analysis import weak_scaling
-from scripts.analysis.weak_scaling import labels, load_runs, problems, weak_table
+from scripts.analysis import weak_scaling_comparison as weak_scaling
+from scripts.analysis.weak_scaling_comparison import labels, load_runs, problems, weak_table
 from src.io_utils import append_result_row
 
 # These tests use 200 reviews per worker (200,000 in the real experiment).
@@ -193,11 +193,11 @@ def test_command_line_writes_table_and_plot(tmp_path, monkeypatch, capsys):
     for version, t2 in [("processes", 90), ("dask", 100), ("polars", 158)]:
         write_runs(tmp_path, version, 1, 1 * N, [82] * 5)
         write_runs(tmp_path, version, 2, 2 * N, [t2] * 5)
-    monkeypatch.setattr(sys, "argv", ["weak_scaling.py", "--dir", str(tmp_path), "--n-per-worker", str(N)])
+    monkeypatch.setattr(sys, "argv", ["weak_scaling_comparison.py", "--dir", str(tmp_path), "--n-per-worker", str(N)])
     weak_scaling.main()
 
     # The table has four versions on two problem sizes.
-    saved = pd.read_csv(tmp_path / "weak_scaling_table.csv")
+    saved = pd.read_csv(tmp_path / "summaries" / "weak_scaling_table.csv")
     assert list(saved.columns) == weak_scaling.COLUMNS
     assert len(saved) == 8
     polars = saved[(saved["version"] == "polars") & (saved["workers"] == 2)].iloc[0]
@@ -205,5 +205,5 @@ def test_command_line_writes_table_and_plot(tmp_path, monkeypatch, capsys):
 
     # A real picture was drawn. Every version has 5 runs, so there is nothing
     # to explain and no note is printed.
-    assert (tmp_path / "weak_scaling_plot.png").stat().st_size > 10_000
+    assert (tmp_path / "summaries" / "weak_scaling_plot.png").stat().st_size > 10_000
     assert "NOTE" not in capsys.readouterr().out

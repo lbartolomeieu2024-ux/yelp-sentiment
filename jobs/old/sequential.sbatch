@@ -1,8 +1,8 @@
 #!/bin/bash
 # Full sequential baseline (Member C): every speedup is computed against these runs.
 # One repetition per array task. Submit from the repo folder:
-#   sbatch --array=1   jobs/sequential.sbatch    # first 1 run: check it takes >= 10 min and fits in 4 GB
-#   sbatch --array=2-5 jobs/sequential.sbatch    # then the other 4 repetitions
+#   sbatch --array=1   jobs/old/sequential.sbatch    # first 1 run: check it takes >= 10 min and fits in 4 GB
+#   sbatch --array=2-5 jobs/old/sequential.sbatch    # then the other 4 repetitions
 #SBATCH --job-name=seq-full
 #SBATCH --partition=cpu
 #SBATCH --nodelist=fortran

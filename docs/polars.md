@@ -121,12 +121,12 @@ VERSIONS=polars WORKER_LIST=2 REPS=1 N_REVIEWS=2000 \
 For five repetitions, set `REPS=1-5`. Each submission gets its own job-ID folder.
 Use a matching sequential reference generated first on the same number and
 selection of reviews.
-Final benchmark rows go to `results/final/runs.csv` when `OUT=results/final`.
+Each benchmark job saves `results/final/timings/job<id>/polars_w<workers>_rep<rep>.csv` when `OUT=results/final`.
 Summary tables go to
 `~/scratch/yelp_tables/job<array-job-id>/polars_w<workers>_rep<rep>.csv`; resource reports
-go to `$OUT/profile/`. The shared job requests the `fortran` node, twice the
+go beside their timing CSVs; profiling runs use `$OUT/profiles/job<id>/`. The shared job requests the `fortran` node, twice the
 worker count in Slurm CPUs, and the same memory rule as the other versions.
-The older `jobs/polars.sbatch` remains available, but the shared job is the
+The older `jobs/old/polars.sbatch` remains available, but the shared job is the
 comparison setup. Run a memory pilot before full-data measurements.
 
 For the later pandas-versus-Polars experiment, the teacher requires both

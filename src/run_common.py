@@ -10,6 +10,7 @@ import platform
 from datetime import datetime
 
 from src.io_utils import append_result_row
+from src.validation import validate_table
 # The timing code lives in src/timing.py, one copy for every version. Timer and TimedIterator are
 # imported here so that "from src.run_common import Timer, TimedIterator" keeps working.
 from src.timing import Timer, TimedIterator, idle_seconds  # noqa: F401
@@ -27,6 +28,8 @@ def parse_args(description="", add_arguments=None):
     p.add_argument("--workers", type=int, default=1, help="number of workers (processes or threads)")
     p.add_argument("--output", default="results/tables/out.csv", help="where to write the output table")
     p.add_argument("--results", default="results/final/runs.csv", help="CSV that gets one row per run")
+    p.add_argument("--reference", default=None,
+                   help="sequential one-worker summary for the same reviews; required for candidate runs")
     p.add_argument("--repetition", type=int, default=1, help="repetition number (1-5)")
     p.add_argument("--cache", choices=["warm", "cold"], default="warm", help="page cache state at start (set by whoever launches the run)")
     if add_arguments:
@@ -38,7 +41,35 @@ def parse_args(description="", add_arguments=None):
     args.input = os.path.expanduser(args.input)
     args.output = os.path.expanduser(args.output)
     args.results = os.path.expanduser(args.results)
+    if args.reference is not None:
+        args.reference = os.path.expanduser(args.reference)
     return args
+
+
+def check_reference(args, version):
+    """Reject missing references before processing and protect them from overwrite."""
+    from pathlib import Path
+
+    if args.reference is None:
+        if version != "sequential":
+            raise ValueError("--reference is required: first run sequential with --workers 1 "
+                             "on the same reviews")
+        return
+    reference = Path(args.reference).resolve()
+    if not reference.is_file():
+        raise ValueError(f"Sequential reference not found: {reference}")
+    if reference in (Path(args.output).resolve(), Path(args.results).resolve()):
+        raise ValueError("Output and timing paths must not overwrite the sequential reference")
+
+
+def validate_output(args, version):
+    """Validate after writing, outside timers, before a timing row is recorded."""
+    if args.reference is None:
+        if version != "sequential":
+            raise ValueError("--reference is required for candidate runs")
+        print(f"REFERENCE CREATED: {args.output} (sequential, one worker)")
+    else:
+        validate_table(args.reference, args.output)
 
 
 THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "POLARS_MAX_THREADS")
@@ -81,6 +112,7 @@ def report(args, version, timer, stats, import_s, config=""):
     It may also contain read_s, score_s and aggregate_s (work done inside the
     workers, added over all workers) and merge_s (time spent in the main process
     combining partial results).
+    stats may override idle_s when worker work cannot be measured (NaN).
     import_s is the time spent on imports. config is a short text with the
     options that only this version has (for example "batch=64MiB").
     """
@@ -93,7 +125,7 @@ def report(args, version, timer, stats, import_s, config=""):
     aggregate_s = stats.get("aggregate_s", 0.0)
     merge_s = stats.get("merge_s", 0.0)
     # time the workers could have worked but did not (read, score and aggregate are added over all workers)
-    idle_s = idle_seconds(args.workers, compute, read_s + score_s + aggregate_s)
+    idle_s = stats.get("idle_s", idle_seconds(args.workers, compute, read_s + score_s + aggregate_s))
     load = node_load()
 
     print(f"{version} | {stats['n_reviews']} reviews | workers {args.workers} | startup {startup:.2f}s"

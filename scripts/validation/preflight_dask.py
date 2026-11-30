@@ -102,7 +102,8 @@ def main():
         write_table(to_table(process_batch(records)), str(reference))
         subprocess.run([sys.executable, str(ROOT / 'scripts/run_dask.py'), '--input', args.input,
                         '--workers', str(args.workers), '--n-reviews', str(args.n_reviews),
-                        '--output', str(candidate), '--results', str(folder / 'pilot.csv')],
+                        '--output', str(candidate), '--results', str(folder / 'pilot.csv'),
+                        '--reference', str(reference)],
                        cwd=ROOT, check=True)
         groups = compare(reference, candidate)
         print(f'PASS: real-input prefix matches shared sequential scoring ({groups} groups).')

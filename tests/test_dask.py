@@ -63,13 +63,18 @@ def test_memory_budget(monkeypatch):
 def test_real_dask_matches_shared_scoring(reviews, tmp_path, workers, limit):
     records, directory = reviews
     output, results = tmp_path / 'table.csv', tmp_path / 'timings.csv'
+    reference = tmp_path / 'reference.csv'
+    expected = to_table(process_batch(records[:limit]))
+    with reference.open('w', newline='') as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(expected[0]))
+        writer.writeheader()
+        writer.writerows(expected)
     command = [sys.executable, str(ROOT / 'scripts/run_dask.py'), '--input', str(directory),
                '--workers', str(workers), '--batch-rows', '2', '--memory-limit', '512MiB',
-               '--output', str(output), '--results', str(results)]
+               '--output', str(output), '--results', str(results), '--reference', str(reference)]
     if limit is not None: command += ['--n-reviews', str(limit)]
     run = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=120)
     assert run.returncode == 0, run.stdout + run.stderr
-    expected = to_table(process_batch(records[:limit]))
     with output.open() as stream: actual = list(csv.DictReader(stream))
     assert len(actual) == len(expected)
     for a, b in zip(actual, expected):

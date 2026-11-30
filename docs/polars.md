@@ -19,8 +19,11 @@ still run through Python; reading and grouping are the main native Polars work.
 ## Files and processing steps
 
 - `scripts/run_polars.py`: command-line pipeline, timings, profiling, and output.
-- `jobs/polars.sbatch`: cluster resource request and measurement job.
-- `tests/test_equivalence.py`: calls existing runners and compares saved outputs.
+- `scripts/run_template.py`: shared runner structure.
+- `src/run_common.py`: common arguments, thread limits, table writing and reporting.
+- `src/timing.py`: shared timers.
+- `jobs/run.sbatch` and `jobs/submit_all.sh`: shared cluster benchmark jobs.
+- `src/validation.py`: compares saved summaries against a matching sequential reference.
 
 The pipeline has five stages:
 
@@ -30,9 +33,10 @@ The pipeline has five stages:
 3. **Classify:** call `label()` from `src/sentiment.py` and `star_class()` from
    `src/aggregate.py`, then compare their labels to calculate agreement.
 4. **Group:** Polars groups by business and month, adds counts and sentiment
-   scores, and calculates the final shares and means. Rows are sorted by key.
+   scores. Its counters are converted to the shared aggregate dictionary;
+   `src.aggregate.to_table()` then calculates shares and means and sorts the rows.
 5. **Write:** save the summary CSV and append a timing row using the shared
-   `append_result_row()` from `src/io_utils.py`.
+   `report()` from `src/run_common.py` (which uses `src/io_utils.py`).
 
 The summary matches the baseline's columns:
 
@@ -57,6 +61,7 @@ python scripts/run_polars.py \
   --input "$HOME/data/yelp/sample_10k_parquet" \
   --n-reviews 10000 \
   --workers 2 \
+  --reference "$HOME/data/yelp/sequential_10k.csv" \
   --scoring map_elements \
   --output "$HOME/data/yelp/polars_map_table.csv" \
   --results "$HOME/data/yelp/polars_local_timings.csv"
@@ -64,8 +69,8 @@ python scripts/run_polars.py \
 
 To compare the other scoring method, repeat with `--scoring batch` and a different
 `--output` filename. Reusing an output path replaces its previous summary;
-measurement rows are appended. The version column distinguishes
-`polars_map_elements` from `polars_batch`.
+measurement rows are appended. The version is `polars`; the `config` column
+distinguishes `scoring=map_elements` from `scoring=batch`.
 
 `--workers` controls Polars threads, not VADER processes. The script sets
 `POLARS_MAX_THREADS` before importing Polars. Omitting `--n-reviews` processes
@@ -74,89 +79,86 @@ files; those must represent the same reviews used by the baseline.
 
 Add `--profile` on a small input to print the top functions by call count, own
 time, and cumulative time. It profiles reading through summary writing, but
-excludes imports, argument parsing, and measurement logging. It cannot show
+excludes imports, argument parsing, and measurement logging; it includes the
+engine startup checks. It cannot show
 individual operations inside Polars' Rust engine. Profiling adds overhead, so
 profiled runs do not append timing rows. They still write the summary table.
 
 ## Correctness checks
 
-```bash
-python -m pytest tests/test_equivalence.py -v
-python -m pytest tests/ -v
-```
+`src.validation.validate_table(reference_path, output_path)` reads saved summary
+CSVs and compares rows by `(business_id, month)`, regardless of row order.
+Every candidate runner requires `--reference` and checks that the file exists
+before processing. After writing its summary it calls this validator outside
+the timed stages, before logging a benchmark row. Failure stops the run and
+no timing row is appended. The initial sequential run creates the reference;
+further sequential runs can also supply `--reference`.
+The reference must be from the sequential one-worker runner on the same reviews.
+Weak-scaling sizes therefore need separate references. The validator never
+creates review batches or reruns the sentiment pipelines.
 
-The test prepares 10,000 seeded synthetic reviews with the existing generator
-and Parquet converter. It calls the actual sequential and Polars scripts using
-`subprocess`; it does not reimplement their calculations. Each Polars scoring
-method is checked with one and two threads, on both the first 137 reviews and
-all 10,000. Repeated business/month keys exercise aggregation across partitions.
+Keys, review counts, sentiment shares and agreement must match exactly. Only
+mean sentiment allows relative tolerance `1e-9` and absolute tolerance `1e-12`.
+Missing, unexpected or duplicate groups, malformed rows and non-finite numbers
+fail with `ValueError`. A successful comparison prints `VALIDATION PASS`.
+Matching the reference establishes output equivalence, not VADER accuracy.
 
-The comparison requires matching columns and groups, exact review counts, and
-exact sentiment/agreement shares. Because the summary contains shares rather
-than raw class counts, the test compares those shares directly. Mean sentiment
-allows relative tolerance `1e-9` and absolute tolerance `1e-12`, since changing
-addition order can change the last decimal digits. Duplicate groups and
-non-finite results fail. Different CSV row order is accepted.
-
-The `RUNNERS` list is the extension point for additional scripts and CLI options.
-Processes and Dask are not currently included. Their additional output files
-must also be directed into the test's temporary directory when adding them.
-`assert_equivalent(reference_path, candidate_path)` can compare previously saved
-summary CSVs too. Tests keep their generated data and results in temporary folders.
-
-Validation completed locally: 16 equivalence/comparison checks and 39 existing
-tests passed in WSL. This establishes consistency with the baseline, not VADER's
-accuracy or cluster performance. Worker completion order is not yet tested by
-this module; accepting reordered CSV rows is a different check.
+The earlier standalone comparator and synthetic pipeline equivalence tests have
+been replaced by this saved-output comparison. `tests/test_validation.py`
+checks the comparator with tiny saved CSV fixtures; it runs no review pipeline.
+Dask preflight remains a separate Dask-specific tool.
 
 ## Cluster measurements
 
-Run these commands on the cluster from the repository root, after installing
-dependencies in a cluster environment. Replace the example input path:
+Use the shared job from the repository root. It expects the cluster environment
+at `.venv/bin/python`. A small pilot with one repetition:
 
 ```bash
-INPUT="/path/to/sample_10k_parquet" OUT=results_test \
-  sbatch --mem=4G --time=00:10:00 jobs/polars.sbatch
+VERSIONS=polars WORKER_LIST=2 REPS=1 N_REVIEWS=2000 \
+  INPUT_PARQUET="$HOME/data/yelp/parquet_64" OUT=results_test \
+  REFERENCE_TABLE="$HOME/data/yelp/sequential_2000.csv" \
+  bash jobs/submit_all.sh
 ```
 
-The current job file defaults to the `cpu` partition on `fortran`, one CPU,
-16 GB RAM, three hours, and one repetition over at most 10,000 reviews. The
-command above overrides memory, time, and result location for a small pilot.
-The default environment is `~/yelp-venv`; set `VENV` to another cluster environment
-if needed. The WSL environment is not available on the cluster.
+For five repetitions, set `REPS=1-5`. Use `EXTRA="--scoring batch"` to compare
+the alternative scoring method. Keep the methods in separate result folders:
+each submission gets its own job-ID folder. Use a matching sequential
+reference generated first on the same number and selection of reviews.
+Final benchmark rows go to `results/final/runs.csv` when `OUT=results/final`.
+Summary tables go to
+`~/scratch/yelp_tables/job<array-job-id>/polars_w<workers>_rep<rep>.csv`; resource reports
+go to `$OUT/profile/`. The shared job requests the `fortran` node, twice the
+worker count in Slurm CPUs, and the same memory rule as the other versions.
+The older `jobs/polars.sbatch` remains available, but the shared job is the
+comparison setup. Run a memory pilot before full-data measurements.
 
-For five sequential repetitions with four Polars threads:
-
-```bash
-INPUT="/path/to/sample_10k_parquet" OUT=results_test \
-  sbatch --cpus-per-task=4 --mem=4G --time=00:10:00 \
-  --array=1-5%1 jobs/polars.sbatch
-```
-
-Set `SCORING=batch` for the alternative method. To process a full dataset, point
-`INPUT` at its Parquet files and set `N_REVIEWS=all`; first estimate memory and
-runtime from a larger pilot. The current 16 GB request is not a verified full-data
-requirement. Use `OUT=results` for final measurements only.
-
-The job saves summary tables under `~/scratch/polars/`, timing rows under
-`$OUT/polars.csv`, resource reports under `$OUT/profile/`, and Slurm logs in the
-submission directory. Table/resource filenames include the method, thread count,
-array job ID, and repetition to prevent different submissions overwriting them.
-Normal measurements run without `cProfile`.
+For the later pandas-versus-Polars experiment, the teacher requires both
+versions in the **same Slurm job, on the same node, with the same CPUs**, with
+at least five repetitions of each. Separate submissions through `submit_all.sh`
+do not satisfy the same-job requirement; that paired experiment still needs
+its own job setup. Present where Polars helps in reading and grouping and where
+Python VADER remains the bottleneck. Verify the previously cited 98% share
+against the measurements rather than treating it as a fixed property.
 
 ## Timing boundaries and limitations
 
 - Stage timers measure elapsed time, including waiting, not CPU time.
-- Total includes reading, scoring, classification, grouping, and summary writing.
-  It excludes import startup, directory setup, preview printing, and timing-CSV
-  logging. Import startup is printed separately.
-- In the shared timing CSV, `aggregate_s` combines classification and grouping.
-  Writing time is printed separately and included in total.
-- The sequential script includes classification and counter updates in `score_s`,
-  so stage labels are not directly equivalent. Explain those boundaries when
-  comparing stages; compare total runtimes under comparable conditions.
+- The shared stages are `startup_s`, `compute_s`, `table_s`, and `write_s`.
+  `elapsed_s = compute_s + table_s + write_s`; startup is reported separately.
+  Shutdown and results-CSV logging are outside these stages, as in the template.
+- `score_s` includes VADER and classification, matching the sequential runner's
+  placement of classification. `aggregate_s` measures Polars grouping and the
+  conversion to the shared counters. The sequential runner also updates its
+  counters inside `score_s`, so compare total time as well as stage breakdowns.
+- Polars `read_s`, `score_s`, and `aggregate_s` are stage wall times, not sums
+  of work measured inside individual threads. `idle_s` is therefore `NaN`
+  (unmeasured), not an estimate of real thread idle time. The shared reporter
+  retains its existing idle calculation for runners that measure worker work.
+- `--cache warm|cold` records the launcher's label; it does not change the cache.
 - `/usr/bin/time -v` additionally records whole-process elapsed time, CPU time,
-  and peak memory. Its elapsed time includes startup.
+  and peak memory. These include startup and output validation; the pipeline's
+  `elapsed_s` excludes validation. Peak memory is for the complete process,
+  including the saved reference loaded by the validator.
 - Selected reviews are held in memory. Lazy queries do not make this version a
   streaming pipeline. Full-dataset peak memory has not been measured.
 - Parquet conversion is performed beforehand and reported separately. Compare

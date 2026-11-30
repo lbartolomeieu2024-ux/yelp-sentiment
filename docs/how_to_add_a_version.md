@@ -17,7 +17,7 @@ Do not edit `src/run_common.py` or `src/io_utils.py`. If you need a change there
 
 1. **Section 1, `add_options(parser)`**: add options only your version has
    (for example `--batch-size`). The common ones already exist: `--input`, `--n-reviews`
-   (default: all), `--workers`, `--output`, `--results`, `--repetition`, `--cache`.
+   (default: all), `--workers`, `--output`, `--results`, `--reference`, `--repetition`, `--cache`.
 2. **Section 2, threads**: `set_threads(1)` for pure Python. Polars uses `args.workers`.
 3. **Section 3, imports**: import your engine here. The time is measured as `IMPORT_S`.
 4. **Section 4, the engine**, three functions:
@@ -53,12 +53,11 @@ already in the page cache. Input: JSON for sequential and processes, the folder
 On 2,000 reviews, the table must be identical to the sequential one:
 
     python scripts/run_sequential.py --input ~/data/yelp/sample_10k.json --n-reviews 2000 --output /tmp/seq.csv --results /tmp/r.csv
-    python scripts/run_<name>.py --input ~/data/yelp/sample_10k.json --n-reviews 2000 --workers 2 --output /tmp/new.csv --results /tmp/r.csv
-    python scripts/validation/compare_tables.py /tmp/seq.csv /tmp/new.csv
+    python scripts/run_<name>.py --input <matching-JSON-or-Parquet-input> --n-reviews 2000 --workers 2 --output /tmp/new.csv --results /tmp/r.csv --reference /tmp/seq.csv
 
 Then run it through the shared job (results go to `results_test/`, not committed):
 
-    VERSIONS=<name> WORKER_LIST=2 REPS=1 N_REVIEWS=2000 bash jobs/submit_all.sh
+    REFERENCE_TABLE=/path/to/sequential_2000.csv VERSIONS=<name> WORKER_LIST=2 REPS=1 N_REVIEWS=2000 bash jobs/submit_all.sh
 
 Check that the row in `results_test/runs.csv` has your version name, `cpus` = 2 x workers and
 the stage times filled in.
@@ -66,6 +65,23 @@ the stage times filled in.
 ## 5. Real runs
 
 A and B submit the real runs (one submitter, 64-CPU group limit):
-`OUT=results/final bash jobs/submit_all.sh`. Each version gets the same jobs: 2, 4, 8, 16 and
+`REFERENCE_TABLE=/path/to/full_sequential.csv OUT=results/final bash jobs/submit_all.sh`. Each version gets the same jobs: 2, 4, 8, 16 and
 32 workers, 5 repetitions. Slurm CPUs are hardware threads, so a job with W workers asks for
 2 x W CPUs. Results are appended to `results/final/runs.csv`.
+
+## Automatic output validation
+
+All current runners and the template call `check_reference` before processing
+and `validate_output` after writing, outside their timers. Candidate runs require
+`--reference`; `src/validation.py` compares the saved table to that sequential
+one-worker reference before any benchmark row is recorded. The initial
+sequential run can omit the reference to create it. No review pipeline is rerun
+by validation. Use the same reviews, not just the same number of reviews.
+
+The shared job accepts `REFERENCE_TABLE` and forwards it to every runner.
+Submit a sequential one-worker run first (`VERSIONS=sequential WORKER_LIST=1
+REPS=1`), then use its printed output path as `REFERENCE_TABLE` for candidates.
+Summary tables stay outside Git at
+`~/scratch/yelp_tables/job<array-job-id>/<version>_w<workers>_rep<rep>.csv`.
+`TABLE_ROOT` overrides the root. This same naming rule applies to all four
+versions and keeps different submissions from overwriting each other.

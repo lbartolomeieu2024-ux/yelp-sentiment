@@ -18,6 +18,7 @@ _t0 = time.perf_counter()  # the clock starts before the heavy imports, to measu
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.run_common import (  # noqa: E402
+    check_reference, validate_output,
     Timer, TimedIterator, parse_args, report, set_threads, write_table,
 )
 
@@ -127,6 +128,7 @@ def stop_engine(engine):
 # 5. MAIN (identical in every version)
 # ---------------------------------------------------------------------------
 def main():
+    check_reference(args, VERSION)
     timer = Timer()
     with timer("startup"):
         engine = start_engine(args)
@@ -139,6 +141,7 @@ def main():
         rows = to_table(agg)
     with timer("write"):
         write_table(rows, args.output)
+    validate_output(args, VERSION)
     config = f"batch_size={args.batch_size} start_method={args.start_method}"
     report(args, VERSION, timer, stats, IMPORT_S, config)
 

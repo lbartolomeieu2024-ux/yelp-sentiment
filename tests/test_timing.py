@@ -165,21 +165,49 @@ def test_times_come_back_from_worker_processes():
     assert stats["read_s"] >= 0 and stats["score_s"] > 0
 
 
-def test_report_writes_idle_column(tmp_path):
+@pytest.mark.parametrize("idle_override", [None, float("nan")])
+def test_report_writes_idle_column(tmp_path, idle_override):
     """The row written by the template must have idle_s as defined in src/timing.py."""
     args = argparse.Namespace(workers=4, results=str(tmp_path / "runs.csv"), repetition=1, cache="warm")
     timer = Timer()
     timer.seconds.update({"startup": 0.5, "compute": 100.0, "table": 2.0, "write": 1.0})
     stats = {"n_reviews": 1000, "read_s": 10.0, "score_s": 280.0, "aggregate_s": 10.0, "merge_s": 20.0}
+    if idle_override is not None:
+        stats["idle_s"] = idle_override
     run_common.report(args, "test", timer, stats, import_s=0.25, config="batch=1")
     with open(args.results, newline="") as f:
         row = next(csv.DictReader(f))
 
     # Four workers for 100 s have 400 s available, of which 300 s were worked.
-    assert float(row["idle_s"]) == 100.0
+    if idle_override is None:
+        assert float(row["idle_s"]) == 100.0
+    else:
+        assert row["idle_s"] == "nan"
 
     # The elapsed time is compute + table + write. The startup (imports plus
     # creating the workers) is not included; it has its own column.
     assert float(row["elapsed_s"]) == 103.0
     assert float(row["startup_s"]) == 0.75
     assert float(row["merge_s"]) == 20.0
+
+
+def test_reference_required_before_candidate_run(tmp_path):
+    args = argparse.Namespace(reference=None, output=str(tmp_path / "out.csv"),
+                              results=str(tmp_path / "runs.csv"))
+    run_common.check_reference(args, "sequential")
+    for version in ("processes", "dask", "polars"):
+        with pytest.raises(ValueError, match="--reference is required"):
+            run_common.check_reference(args, version)
+    args.reference = str(tmp_path / "missing.csv")
+    with pytest.raises(ValueError, match="not found"):
+        run_common.check_reference(args, "polars")
+    reference = tmp_path / "reference.csv"
+    reference.write_text("reference")
+    args.reference = str(reference)
+    run_common.check_reference(args, "polars")
+    for target in ("output", "results"):
+        previous = getattr(args, target)
+        setattr(args, target, str(reference))
+        with pytest.raises(ValueError, match="overwrite"):
+            run_common.check_reference(args, "polars")
+        setattr(args, target, previous)

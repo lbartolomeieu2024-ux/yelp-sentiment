@@ -92,3 +92,16 @@ the sequential one, and when the runs come from more than one node. Nothing is r
 - The label `cache=warm` must be true. The first read of 100,000 reviews took 6.0 s, later reads 0.35-0.46 s
   (`docs/profiling_sample.md`); on 200,000 reviews that is about 12 s of an 80 s run. Look at `read_s` when the
   first repetition of a configuration is the slow one.
+
+## Sequential references for automatic validation
+
+Before candidate runs, set `REFERENCE_DIR` to an external folder containing
+`sequential_n<reviews>.csv` for each problem size (for example
+`sequential_n200000.csv`). These must be the actual sequential one-worker
+summaries of the matching seeded JSON samples. They can be saved there with
+`--output` or copied from the sequential job outputs. Run sequential baselines
+first with `VERSIONS=sequential` if the references do not yet exist.
+`submit_weak.sh` supplies the matching file as `REFERENCE_TABLE` to the shared
+job. Every candidate validates its saved output before logging a timing row.
+Tables from new shared-job submissions live in unique job-ID folders under
+`~/scratch/yelp_tables/`; the timing CSV layout is unchanged.

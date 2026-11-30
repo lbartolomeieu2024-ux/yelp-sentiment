@@ -20,6 +20,8 @@ OUT=${OUT:-results_test}                 # real runs: OUT=results/final
 CACHE=${CACHE:-warm}                     # warm or cold, written to the results CSV
 N_REVIEWS=${N_REVIEWS:-}                 # empty = all reviews
 EXTRA=${EXTRA:-}                         # version-specific options, e.g. "--batch-size 67108864"
+REFERENCE_TABLE=${REFERENCE_TABLE:-}     # sequential one-worker summary of the same reviews
+TABLE_ROOT=${TABLE_ROOT:-$HOME/scratch/yelp_tables}
 # -------------------------------------------------------------------------------------------------
 
 REP=${SLURM_ARRAY_TASK_ID:-1}
@@ -30,13 +32,24 @@ esac
 
 NARGS=()
 if [ -n "$N_REVIEWS" ]; then NARGS=(--n-reviews "$N_REVIEWS"); fi
+RARGS=()
+if [ -n "$REFERENCE_TABLE" ]; then
+    RARGS=(--reference "$REFERENCE_TABLE")
+elif [ "$VERSION" != sequential ]; then
+    echo "ERROR: set REFERENCE_TABLE to the matching sequential one-worker table" >&2
+    exit 1
+fi
 
-mkdir -p "$OUT/profile" ~/scratch
+RUN_ID=${SLURM_ARRAY_JOB_ID:-$SLURM_JOB_ID}
+TABLE_DIR="$TABLE_ROOT/job$RUN_ID"
+mkdir -p "$OUT/profile" "$TABLE_DIR"
+echo "output=$TABLE_DIR/${VERSION}_w${WORKERS}_rep${REP}.csv reference=$REFERENCE_TABLE"
 echo "job=$SLURM_JOB_ID version=$VERSION rep=$REP workers=$WORKERS cpus=$SLURM_CPUS_PER_TASK node=$(hostname) | load: $(cat /proc/loadavg)"
 /usr/bin/time -v .venv/bin/python "scripts/run_${VERSION}.py" \
     --input "$INPUT" --workers "$WORKERS" ${NARGS[@]+"${NARGS[@]}"} \
     --repetition "$REP" --cache "$CACHE" \
-    --output ~/scratch/${VERSION}_w${WORKERS}_rep${REP}.csv \
+    ${RARGS[@]+"${RARGS[@]}"} \
+    --output "$TABLE_DIR/${VERSION}_w${WORKERS}_rep${REP}.csv" \
     --results "$OUT/runs.csv" $EXTRA \
-    2> "$OUT/profile/time_v_${VERSION}_w${WORKERS}_rep${REP}.txt"
+    2> "$OUT/profile/time_v_${VERSION}_w${WORKERS}_job${RUN_ID}_rep${REP}.txt"
 echo "load after: $(cat /proc/loadavg)"

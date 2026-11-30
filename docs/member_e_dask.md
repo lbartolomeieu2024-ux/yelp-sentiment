@@ -57,21 +57,24 @@ mkdir -p results_test
   --output-dir "$HOME/scratch/dask_pilot_parquet" --chunk-mb 1 \
   --results results_test/dask_conversion.csv
 
-INPUT_PARQUET="$HOME/scratch/dask_pilot_parquet" \
-VERSIONS=dask WORKER_LIST=2 REPS=1 N_REVIEWS=10000 \
-OUT=results_test/dask_pilot EXTRA="--batch-rows 4096" bash jobs/submit_all.sh
-
 INPUT_JSON="$HOME/data/yelp/sample_10k.json" \
 VERSIONS=sequential WORKER_LIST=1 REPS=1 N_REVIEWS=10000 \
 OUT=results_test/dask_reference bash jobs/submit_all.sh
 ```
 
-After both jobs finish:
+Wait for that sequential job to finish. Use its printed output path as the
+reference for the candidate (replace `<sequential-array-id>` below):
 
 ```bash
-.venv/bin/python scripts/validation/compare_tables.py \
-  "$HOME/scratch/sequential_w1_rep1.csv" "$HOME/scratch/dask_w2_rep1.csv"
+REFERENCE_TABLE="$HOME/scratch/yelp_tables/job<sequential-array-id>/sequential_w1_rep1.csv" \
+INPUT_PARQUET="$HOME/scratch/dask_pilot_parquet" \
+VERSIONS=dask WORKER_LIST=2 REPS=1 N_REVIEWS=10000 \
+OUT=results_test/dask_pilot EXTRA="--batch-rows 4096" bash jobs/submit_all.sh
 ```
+
+The Dask runner compares its saved table against this reference automatically,
+outside the timers, before recording a benchmark row. Dask preflight remains
+its own readiness check and is not replaced by the shared table validator.
 
 Confirm the processed row count, nonempty timing fields and 4 Slurm CPUs for 2
 workers. The shared job is the one to use; do not use the earlier standalone

@@ -11,6 +11,7 @@ _t0 = time.perf_counter()
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.run_common import (
+    check_reference, validate_output,
     Timer, TimedIterator, parse_args, report, set_threads, write_table,
 )
 
@@ -158,6 +159,7 @@ def stop_engine(engine):
 # 5. MAIN: same timing boundaries, output and report as B's template.
 def main():
     args = parse_args(__doc__, add_arguments=add_options)
+    check_reference(args, VERSION)
     timer = Timer()
     with timer("startup"):
         engine = start_engine(args)
@@ -170,6 +172,7 @@ def main():
         rows = to_table(agg)
     with timer("write"):
         write_table(rows, args.output)
+    validate_output(args, VERSION)
     config = (f"batch_rows={args.batch_rows};memory_limit={memory_per_worker(args)};"
               "threads_per_worker=1;partition=file;merge=driver_in_place;"
               f"max_in_flight={args.max_in_flight or 2 * args.workers}")

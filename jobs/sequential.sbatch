@@ -22,12 +22,15 @@ OUT=results                                                    # results/sequent
 
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 REP=${SLURM_ARRAY_TASK_ID:-1}          # array task number = repetition number
-mkdir -p "$OUT/profile"
+TABLE_ROOT=${TABLE_ROOT:-$HOME/scratch/yelp_tables}
+RUN_ID=${SLURM_ARRAY_JOB_ID:-$SLURM_JOB_ID}
+TABLE_DIR="$TABLE_ROOT/job$RUN_ID"
+mkdir -p "$OUT/profile" "$TABLE_DIR"
 
 echo "job=$SLURM_JOB_ID rep=$REP node=$(hostname) cpus=$SLURM_CPUS_ON_NODE $(taskset -cp $$) | load: $(cat /proc/loadavg)"
 /usr/bin/time -v python scripts/run_sequential.py \
     --input "$INPUT" --repetition "$REP" \
-    --output ~/scratch/seq_full_table_rep${REP}.csv \
+    --output "$TABLE_DIR/sequential_w1_rep${REP}.csv" \
     --results "$OUT/sequential.csv" \
-    2> "$OUT/profile/time_v_full_rep${REP}.txt"
+    2> "$OUT/profile/time_v_full_job${RUN_ID}_rep${REP}.txt"
 echo "load after: $(cat /proc/loadavg)"

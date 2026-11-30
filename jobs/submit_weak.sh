@@ -37,6 +37,7 @@ REPS=${REPS:-1-5}
 N_PER_WORKER=${N_PER_WORKER:-200}
 DATA=${DATA:-$HOME/scratch/weak_test}
 OUT_ROOT=${OUT_ROOT:-results_test/weak}
+REFERENCE_DIR=${REFERENCE_DIR:-}         # contains sequential_n<reviews>.csv for each size
 
 # MAX_QUEUED is the number of jobs one user may have in the queue (project
 # brief, section 4). WAIT=1 waits for room in the queue instead of stopping,
@@ -94,6 +95,14 @@ for p in $WORKER_LIST; do
         fi
         if [ "$full" = 1 ]; then left=$((left + 1)); continue; fi
 
+        reference=""
+        if [ -n "$REFERENCE_DIR" ]; then reference="$REFERENCE_DIR/sequential_n${n}.csv"; fi
+        if [ "$v" != sequential ] && { [ -z "$reference" ] || [ ! -f "$reference" ]; }; then
+            echo "ERROR: set REFERENCE_DIR with sequential_n${n}.csv before submitting $v" >&2
+            exit 1
+        fi
+        if [ "$v" = sequential ] && [ ! -f "$reference" ]; then reference=""; fi
+
         # The version and its input must exist before a job waits hours in the
         # queue for nothing. Dask and Polars read the Parquet folder, which
         # needs at least one part per worker; the other versions read the JSON.
@@ -130,7 +139,7 @@ for p in $WORKER_LIST; do
         # The shared job does the rest: 2 x workers CPUs, the same memory rule,
         # and one job per repetition. N_REVIEWS stays empty, because the sample
         # has exactly the reviews of this problem size.
-        out=$(OUT="$OUT_ROOT/n$n" INPUT_JSON="$json" INPUT_PARQUET="$parquet" N_REVIEWS="" EXTRA="$extra" \
+        out=$(OUT="$OUT_ROOT/n$n" INPUT_JSON="$json" INPUT_PARQUET="$parquet" N_REVIEWS="" EXTRA="$extra" REFERENCE_TABLE="$reference" \
               VERSIONS="$v" WORKER_LIST="$w" REPS="$REPS" bash jobs/submit_all.sh 2>&1) || true
         job=$(sed -n 's/^Submitted batch job \([0-9][0-9]*\).*/\1/p' <<< "$out" | head -n 1)
         if [ -z "$job" ]; then

@@ -22,11 +22,11 @@ both views can be kept.
 Usage (from the repository root)
 --------------------------------
 The final results in results/final/weak, with N = 200,000:
-  python scripts/weak_scaling.py
+  python scripts/analysis/weak_scaling.py
 The test runs:
-  python scripts/weak_scaling.py --dir results_test/weak --n-per-worker 200
+  python scripts/analysis/weak_scaling.py --dir results_test/weak --n-per-worker 200
 Only the compute stage:
-  python scripts/weak_scaling.py --metric compute_s
+  python scripts/analysis/weak_scaling.py --metric compute_s
 """
 
 import argparse

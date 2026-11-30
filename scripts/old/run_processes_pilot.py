@@ -20,7 +20,7 @@ for _var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "POLA
     os.environ[_var] = "1"
 
 # add the repo folder to Python's import path, so "from src..." works
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from src.aggregate import merge, process_batch, to_table                 # noqa: E402
 from src.io_utils import (append_result_row, ranges_for_batch_size,      # noqa: E402

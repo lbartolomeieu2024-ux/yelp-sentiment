@@ -54,7 +54,7 @@ On 2,000 reviews, the table must be identical to the sequential one:
 
     python scripts/run_sequential.py --input ~/data/yelp/sample_10k.json --n-reviews 2000 --output /tmp/seq.csv --results /tmp/r.csv
     python scripts/run_<name>.py --input ~/data/yelp/sample_10k.json --n-reviews 2000 --workers 2 --output /tmp/new.csv --results /tmp/r.csv
-    python scripts/compare_tables.py /tmp/seq.csv /tmp/new.csv
+    python scripts/validation/compare_tables.py /tmp/seq.csv /tmp/new.csv
 
 Then run it through the shared job (results go to `results_test/`, not committed):
 

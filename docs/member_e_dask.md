@@ -69,7 +69,7 @@ OUT=results_test/dask_reference bash jobs/submit_all.sh
 After both jobs finish:
 
 ```bash
-.venv/bin/python scripts/compare_tables.py \
+.venv/bin/python scripts/validation/compare_tables.py \
   "$HOME/scratch/sequential_w1_rep1.csv" "$HOME/scratch/dask_w2_rep1.csv"
 ```
 
@@ -160,7 +160,7 @@ bounds outstanding tasks to twice the worker count by default; override with
 --max-in-flight only for a controlled comparison. Its config field records this
 setting. This limits queued partial results, not the final counter dictionary.
 
-New Member E files are src/dask_checks.py, scripts/preflight_dask.py,
+New Member E files are src/dask_checks.py, scripts/validation/preflight_dask.py,
 tests/test_dask_checks.py and tests/test_dask_preflight.py. The checks are separate
 from src/run_common.py and src/io_utils.py; those shared files remain unchanged.
 
@@ -171,7 +171,7 @@ sequential scoring. It does not submit jobs or write rows to results/final.
 
 ```bash
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python scripts/preflight_dask.py \
+.venv/bin/python scripts/validation/preflight_dask.py \
   --input "$HOME/data/yelp/parquet_64" \
   --expected-reviews 6990280 --workers 2 --n-reviews 10000
 ```

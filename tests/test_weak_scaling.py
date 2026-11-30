@@ -1,4 +1,4 @@
-"""Check the efficiency table and the plot made by scripts/weak_scaling.py.
+"""Check the efficiency table and the plot made by scripts/analysis/weak_scaling.py.
 
 No job is run here. Each test writes a few rows with known times, exactly as
 the shared job writes its results, and checks the numbers that the script
@@ -17,8 +17,8 @@ import pytest
 # tests are skipped when it is not installed.
 pd = pytest.importorskip("pandas")
 
-from scripts import weak_scaling
-from scripts.weak_scaling import labels, load_runs, problems, weak_table
+from scripts.analysis import weak_scaling
+from scripts.analysis.weak_scaling import labels, load_runs, problems, weak_table
 from src.io_utils import append_result_row
 
 # These tests use 200 reviews per worker (200,000 in the real experiment).

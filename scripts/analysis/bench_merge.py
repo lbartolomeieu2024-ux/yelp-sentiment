@@ -10,9 +10,9 @@ the merge is timed.
 Usage (from the repository root)
 --------------------------------
 The full size needs about 4 GB and several minutes, so run it as a job:
-  python scripts/bench_merge.py --scale 0.1
+  python scripts/analysis/bench_merge.py --scale 0.1
   sbatch -p cpu -c 2 --mem=8G -t 30 -o slurm-merge-bench-%j.out \
-      --wrap ".venv/bin/python scripts/bench_merge.py --results results/final/merge_bench.csv"
+      --wrap ".venv/bin/python scripts/analysis/bench_merge.py --results results/final/merge_bench.csv"
 """
 
 import argparse
@@ -26,8 +26,8 @@ from collections import Counter
 from datetime import datetime
 
 # Add the repository root to Python's import path, so that "from src..." works
-# when this file is run as python scripts/bench_merge.py.
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# when this file is run as python scripts/analysis/bench_merge.py.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from src.aggregate import empty_row, merge, merge_into  # noqa: E402
 

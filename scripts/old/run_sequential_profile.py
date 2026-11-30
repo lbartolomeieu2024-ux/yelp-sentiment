@@ -18,7 +18,7 @@ _t_start = time.perf_counter()   # clock starts before the heavy imports, to mea
 
 # add the repo folder to Python's import path, so "from src..." works
 # when we run "python scripts/run_sequential.py" (Python only looks in scripts/ by default)
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from src.reader import read_reviews                  # noqa: E402  yields (business_id, month, stars, text)
 from src.aggregate import process_batch, to_table    # noqa: E402  A: VADER scoring + counters per (business, month)

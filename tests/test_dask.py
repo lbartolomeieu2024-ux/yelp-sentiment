@@ -59,6 +59,18 @@ def test_memory_budget(monkeypatch):
     monkeypatch.delenv('SLURM_MEM_PER_NODE')
     assert runner.memory_per_worker(args) == 'auto'
 
+
+def test_default_config_describes_policy_not_worker_count(monkeypatch):
+    monkeypatch.setenv('SLURM_MEM_PER_NODE', '8192')
+    args = SimpleNamespace(workers=1, memory_limit=None, max_in_flight=None, batch_rows=4096)
+    baseline = runner.engine_config(args)
+    args.workers = 4
+    monkeypatch.setenv('SLURM_MEM_PER_NODE', '16384')
+    assert runner.engine_config(args) == baseline
+    assert 'max_in_flight_per_worker=2' in baseline
+    args.max_in_flight = 8
+    assert runner.engine_config(args) != baseline
+
 @pytest.mark.parametrize('workers,limit', [(1, None), (2, None), (2, 19)])
 def test_real_dask_matches_shared_scoring(reviews, tmp_path, workers, limit):
     records, directory = reviews
@@ -88,7 +100,7 @@ def test_real_dask_matches_shared_scoring(reviews, tmp_path, workers, limit):
         assert row['version'] == 'dask'
         assert int(row['workers']) == workers
         assert int(row['n_reviews']) == len(records[:limit])
-        for key in ('read_s', 'score_s', 'aggregate_s', 'merge_s', 'idle_s'):
-            assert math.isfinite(float(row[key]))
-        assert float(row['idle_s']) >= -0.01
+        for key in ('read_s', 'score_s', 'aggregate_s', 'idle_s'):
+            assert math.isnan(float(row[key]))
+        assert math.isfinite(float(row['merge_s'])) and float(row['merge_s']) >= 0
         assert 'threads_per_worker=1' in row['config']

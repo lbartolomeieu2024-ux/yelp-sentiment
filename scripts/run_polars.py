@@ -31,7 +31,7 @@ _t0 = time.perf_counter()
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.run_common import (
-    check_reference, validate_output,
+    check_reference, validate_output, Profiles, WARMUP_RECORDS,
     Timer, parse_args, report, set_threads, write_table,
 )
 
@@ -39,11 +39,7 @@ VERSION = "polars"
 
 # 1. ARGUMENTS: common options come from run_common.
 def add_options(parser):
-    parser.add_argument("--scoring", choices=["map_elements", "batch"],
-                        default="map_elements",
-                        help="apply VADER through Polars or a Python loop")
-    parser.add_argument("--profile", action="store_true",
-                        help="show Python profiling; do not log benchmark results")
+    pass
 
 
 # 2. ENVIRONMENT: set threads before importing Polars, as in the template.
@@ -53,8 +49,6 @@ if __name__ == "__main__":
     set_threads(args.workers)
 
 # 3. IMPORTS: counted in startup_s by the common report function.
-import cProfile
-import pstats
 from pathlib import Path
 
 import polars as pl
@@ -92,14 +86,8 @@ def read_reviews(input_path, n_reviews=None):
     # memory; lazy planning alone does not make this a memory-bounded pipeline.
     return query.collect()
 
-def score_reviews(reviews, method="map_elements"):
+def score_reviews(reviews):
     """Return the review table with an additional score between -1 and +1."""
-    if method == "batch":
-        # Compare element mapping with a Python loop over the loaded review
-        # batch. Both methods call the same VADER function once per review.
-        scores = [score(text) for text in reviews.get_column("text")]
-        return reviews.with_columns(pl.Series("compound", scores, dtype=pl.Float64))
-
     return reviews.with_columns(
         # Select each text and pass it to the shared VADER score() function.
         # Float64 declares a decimal result; alias names the new column compound.
@@ -154,6 +142,18 @@ def aggregate_reviews(reviews):
     }
 
 
+def warm_up():
+    """Prepare the actual Polars operations without touching the measured input."""
+    examples = pl.DataFrame(WARMUP_RECORDS,
+                            schema=["business_id", "month", "stars", "text"],
+                            orient="row")
+    to_table(aggregate_reviews(classify_reviews(score_reviews(examples))))
+
+
+def warm_engine(engine, args):
+    pass
+
+
 def start_engine(args):
     if args.n_reviews is not None and args.n_reviews < 1:
         raise ValueError("--n-reviews must be at least 1")
@@ -174,12 +174,12 @@ def start_engine(args):
     return None
 
 
-def run_engine(engine, args):
-    stages = Timer()
+def run_engine(engine, args, profiles=None):
+    stages = Timer(profiles)
     with stages("read"):
         reviews = read_reviews(args.input, args.n_reviews)
     with stages("score"):
-        scored = score_reviews(reviews, args.scoring)
+        scored = score_reviews(reviews)
         # Match the sequential engine: classification belongs to score_s.
         classified = classify_reviews(scored)
     with stages("aggregate"):
@@ -205,35 +205,27 @@ def stop_engine(engine):
 # 5. MAIN: shared timing boundaries, output table and benchmark report.
 def main():
     check_reference(args, VERSION)
-    profiler = cProfile.Profile() if args.profile else None
-    if profiler is not None:
-        profiler.enable()
+    warm_up()  # fixed synthetic examples; before engine startup, untimed/unprofiled
+    profiles = Profiles(args.output + ".profiles") if args.profile else None
+    timer = Timer(profiles)
+    with timer("startup"):
+        engine = start_engine(args)
     try:
-        timer = Timer()
-        with timer("startup"):
-            engine = start_engine(args)
-        try:
-            with timer("compute"):
-                agg, stats = run_engine(engine, args)
-        finally:
-            stop_engine(engine)
-        with timer("table"):
-            rows = to_table(agg)
-        with timer("write"):
-            write_table(rows, args.output)
+        warm_engine(engine, args)  # every worker ready; untimed/unprofiled
+        with timer("compute"):
+            agg, stats = run_engine(engine, args, profiles)
     finally:
-        if profiler is not None:
-            profiler.disable()
+        stop_engine(engine)
+    with timer("table"):
+        rows = to_table(agg)
+    with timer("write"):
+        write_table(rows, args.output)
     validate_output(args, VERSION)
-    config = f"scoring={args.scoring};timing=stage_wall;idle=unmeasured"
-    if profiler is None:
-        report(args, VERSION, timer, stats, IMPORT_S, config)
+    config = "scoring=map_elements"
+    if profiles:
+        profiles.finish()
     else:
-        print("Profiling enabled: measurements were not appended to the results CSV.")
-        profile_stats = pstats.Stats(profiler).strip_dirs()
-        for sort_by in ("calls", "tottime", "cumulative"):
-            profile_stats.sort_stats(sort_by).print_stats(15)
-
+        report(args, VERSION, timer, stats, IMPORT_S, config)
 
 if __name__ == "__main__":
     main()

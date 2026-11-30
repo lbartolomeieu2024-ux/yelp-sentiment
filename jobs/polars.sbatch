@@ -23,7 +23,6 @@ VENV=${VENV:-$HOME/yelp-venv}
 : "${INPUT:?Set INPUT to the cluster Parquet file or folder before submitting}"
 : "${REFERENCE_TABLE:?Set REFERENCE_TABLE to the matching sequential one-worker summary}"
 OUT=${OUT:-results}
-SCORING=${SCORING:-map_elements}
 N_REVIEWS=${N_REVIEWS:-10000}          # use all for the full dataset
 TABLE_DIR=${TABLE_DIR:-$HOME/scratch/yelp_tables/job${SLURM_ARRAY_JOB_ID:-$SLURM_JOB_ID}}
 source "$VENV/bin/activate"
@@ -37,11 +36,11 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 
 # Job IDs keep output files distinct even if the same experiment is submitted
 # again. Large analytical tables stay outside Git; small timings go in results/.
-RUN="${SCORING}_w${WORKERS}_${SLURM_ARRAY_JOB_ID}_${REP}"
+RUN="polars_w${WORKERS}_${SLURM_ARRAY_JOB_ID}_${REP}"
 mkdir -p "$OUT/profile" "$TABLE_DIR"
 
 echo "job=$SLURM_JOB_ID node=$(hostname) date=$(date -Is)"
-echo "workers=$WORKERS repetition=$REP scoring=$SCORING n_reviews=$N_REVIEWS"
+echo "workers=$WORKERS repetition=$REP scoring=map_elements n_reviews=$N_REVIEWS"
 echo "input=$INPUT environment=$VENV"
 echo "POLARS_MAX_THREADS=$POLARS_MAX_THREADS OMP_NUM_THREADS=$OMP_NUM_THREADS OPENBLAS_NUM_THREADS=$OPENBLAS_NUM_THREADS MKL_NUM_THREADS=$MKL_NUM_THREADS"
 echo "CPU affinity: $(taskset -cp $$) | load before: $(cat /proc/loadavg)"
@@ -52,7 +51,6 @@ python -c "import polars; from importlib.metadata import version; print('polars:
 ARGS=(
     --input "$INPUT"
     --workers "$WORKERS"
-    --scoring "$SCORING"
     --repetition "$REP"
     --output "$TABLE_DIR/polars_w${WORKERS}_rep${REP}.csv"
     --results "$OUT/polars.csv"

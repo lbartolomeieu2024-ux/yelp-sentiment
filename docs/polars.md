@@ -45,10 +45,9 @@ business_id, month, n_reviews, share_pos, share_neu, share_neg,
 mean_compound, agreement
 ```
 
-There are two scoring options. `--scoring map_elements` calls VADER through a
-Polars expression. `--scoring batch` calls it in a Python loop over the loaded
-texts and adds the resulting score column. Both score every review individually;
-the batch option is not a process pool or a memory-bounded batch reader.
+VADER is applied through Polars `map_elements`, calling the same Python scorer
+once per review. There is no scoring-method argument. The results configuration
+records `scoring=map_elements`.
 
 ## Local development in WSL
 
@@ -62,27 +61,26 @@ python scripts/run_polars.py \
   --n-reviews 10000 \
   --workers 2 \
   --reference "$HOME/data/yelp/sequential_10k.csv" \
-  --scoring map_elements \
   --output "$HOME/data/yelp/polars_map_table.csv" \
   --results "$HOME/data/yelp/polars_local_timings.csv"
 ```
 
-To compare the other scoring method, repeat with `--scoring batch` and a different
-`--output` filename. Reusing an output path replaces its previous summary;
-measurement rows are appended. The version is `polars`; the `config` column
-distinguishes `scoring=map_elements` from `scoring=batch`.
+Reusing an output path replaces its previous summary; measurement rows are
+appended. The version is `polars`, with `scoring=map_elements` in `config`.
 
 `--workers` controls Polars threads, not VADER processes. The script sets
 `POLARS_MAX_THREADS` before importing Polars. Omitting `--n-reviews` processes
 all input rows. Input can be one Parquet file or a folder of `part-*.parquet`
 files; those must represent the same reviews used by the baseline.
 
-Add `--profile` on a small input to print the top functions by call count, own
-time, and cumulative time. It profiles reading through summary writing, but
-excludes imports, argument parsing, and measurement logging; it includes the
-engine startup checks. It cannot show
-individual operations inside Polars' Rust engine. Profiling adds overhead, so
-profiled runs do not append timing rows. They still write the summary table.
+Add `--profile` on a small input for separate `startup`, `compute`, `table`,
+`write`, `read`, `score`, and `aggregate` profiles. They are saved under
+`<output>.profiles/` and printed by own and cumulative time. Nested profiles
+pause the parent: the compute profile shows orchestration, while reading,
+scoring and grouping have their own profiles. Use a fresh output filename.
+Imports before `main()`, warm-up and validation are outside these profiles.
+Python profiling cannot expose individual operations inside Polars' Rust engine.
+Profiled runs still save and validate their summary but log no benchmark row.
 
 ## Correctness checks
 
@@ -120,10 +118,9 @@ VERSIONS=polars WORKER_LIST=2 REPS=1 N_REVIEWS=2000 \
   bash jobs/submit_all.sh
 ```
 
-For five repetitions, set `REPS=1-5`. Use `EXTRA="--scoring batch"` to compare
-the alternative scoring method. Keep the methods in separate result folders:
-each submission gets its own job-ID folder. Use a matching sequential
-reference generated first on the same number and selection of reviews.
+For five repetitions, set `REPS=1-5`. Each submission gets its own job-ID folder.
+Use a matching sequential reference generated first on the same number and
+selection of reviews.
 Final benchmark rows go to `results/final/runs.csv` when `OUT=results/final`.
 Summary tables go to
 `~/scratch/yelp_tables/job<array-job-id>/polars_w<workers>_rep<rep>.csv`; resource reports
@@ -153,10 +150,10 @@ against the measurements rather than treating it as a fixed property.
 - Polars `read_s`, `score_s`, and `aggregate_s` are stage wall times, not sums
   of work measured inside individual threads. `idle_s` is therefore `NaN`
   (unmeasured), not an estimate of real thread idle time. The shared reporter
-  retains its existing idle calculation for runners that measure worker work.
+  also leaves idle time unmeasured for the other current runners.
 - `--cache warm|cold` records the launcher's label; it does not change the cache.
 - `/usr/bin/time -v` additionally records whole-process elapsed time, CPU time,
-  and peak memory. These include startup and output validation; the pipeline's
+  and peak memory. These include startup, untimed warm-up and output validation; the pipeline's
   `elapsed_s` excludes validation. Peak memory is for the complete process,
   including the saved reference loaded by the validator.
 - Selected reviews are held in memory. Lazy queries do not make this version a
@@ -167,3 +164,8 @@ against the measurements rather than treating it as a fixed property.
 - Native Polars operations may improve, but Python VADER remains the main
   expected bottleneck. No cluster speedup claim has been established for this
   implementation. Cluster execution has not yet been verified.
+
+Before every repetition, Polars runs `map_elements` scoring and grouping on the
+same fixed synthetic examples used by the other runners. This warm-up happens
+before engine startup and outside timers/profiles; it never reads the measured
+Parquet input. Current benchmark configs include `timing=elapsed;warmup=synthetic`.

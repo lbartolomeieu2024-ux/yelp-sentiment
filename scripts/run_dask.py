@@ -11,8 +11,8 @@ _t0 = time.perf_counter()
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.run_common import (
-    check_reference, validate_output,
-    Timer, TimedIterator, parse_args, report, set_threads, write_table,
+    check_reference, validate_output, Profiles, profile_stage, warm_up,
+    Timer, parse_args, report, set_threads, write_table,
 )
 
 VERSION = "dask"
@@ -44,7 +44,7 @@ import pyarrow.parquet as pq
 from dask.distributed import Client, LocalCluster, as_completed
 
 from src.aggregate import merge_into, process_batch, to_table
-from src.timing import add_times, timed_batch
+from src.timing import add_times, profiled_batch
 from src.dask_checks import (
     consume_parts, memory_per_worker, validate_destinations,
     plan_parts as plan_input_parts,
@@ -62,8 +62,8 @@ def plan_parts(input_path, n_reviews=None):
 
 def read_part(path, limit, batch_rows):
     """Stream a part in small Arrow batches, never the complete review corpus."""
-    # The generator is consumed by timed_batch, so opening, decoding and Python
-    # tuple conversion are included in worker read_s, rather than hidden in Dask.
+    # The generator stays streaming; optional worker profiles include opening,
+    # decoding and Python tuple conversion in the read profile.
     with pq.ParquetFile(path) as parquet:
         remaining = limit
         for batch in parquet.iter_batches(batch_size=batch_rows, columns=COLUMNS,
@@ -78,9 +78,9 @@ def read_part(path, limit, batch_rows):
             raise ValueError(f"Parquet part changed after planning: {path}")
 
 
-def score_part(path, limit, batch_rows):
-    """Return counters and the shared worker timing, not all the review text."""
-    return timed_batch(process_batch, read_part(path, limit, batch_rows))
+def score_part(path, limit, batch_rows, profile_dir=None):
+    """Return counters and the review count, not all the review text."""
+    return profiled_batch(process_batch, read_part(path, limit, batch_rows), profile_dir)
 
 
 
@@ -103,8 +103,6 @@ def start_engine(args):
     try:
         client = Client(cluster)
         client.wait_for_workers(args.workers)
-        # Import the scoring module in every worker during startup, not compute.
-        client.run(warm_worker)
     except BaseException:
         if client is not None:
             client.close()
@@ -114,34 +112,50 @@ def start_engine(args):
 
 
 def warm_worker():
-    from src.sentiment import score
-    score("")
+    warm_up()
     pa.set_cpu_count(1)
     pa.set_io_thread_count(1)
 
 
-def run_engine(engine, args):
+def warm_engine(engine, args):
+    engine[0].run(warm_worker)  # one untimed call in every live worker
+    print(f"Dask ready: workers={args.workers}, memory_limit={memory_per_worker(args)}, "
+          f"max_in_flight={args.max_in_flight or 2 * args.workers}", flush=True)
+
+
+def engine_config(args):
+    memory = args.memory_limit or ("slurm_75pct_per_worker" if os.environ.get("SLURM_MEM_PER_NODE") else "auto")
+    window = (f"max_in_flight={args.max_in_flight}" if args.max_in_flight is not None
+              else "max_in_flight_per_worker=2")
+    return (f"batch_rows={args.batch_rows};memory_limit={memory};threads_per_worker=1;"
+            f"partition=file;merge=driver_in_place;{window}")
+
+
+def run_engine(engine, args, profiles=None):
     client, _ = engine
     parts = plan_parts(args.input, args.n_reviews)
     if len(parts) < args.workers:
         warnings.warn(f"Only {len(parts)} nonempty parts for {args.workers} workers; "
                       "use B's re-split input for scaling runs", stacklevel=2)
-    print(f"Dask: {len(parts)} parts, {args.workers} workers, "
-          f"threads_per_worker=1, batch_rows={args.batch_rows}", flush=True)
     # Each task owns its input and partial table. No mutation of cached Dask
     # task inputs: merge_into is called only on the driver's private total.
     total = {}
-    stats = {"n_reviews": 0, "read_s": 0.0, "score_s": 0.0,
-             "aggregate_s": 0.0, "merge_s": 0.0}
+    stats = {"n_reviews": 0, "merge_s": 0.0}
 
     def accept(result):
         partial, times = result
         add_times(stats, times)
-        t0 = time.perf_counter()
-        merge_into(total, partial)
-        stats["merge_s"] += time.perf_counter() - t0
+        with profile_stage(profiles, "merge"):
+            t0 = time.perf_counter()
+            merge_into(total, partial)
+            stats["merge_s"] += time.perf_counter() - t0
 
-    consume_parts(client, parts, score_part, args.batch_rows,
+    profile_dir = str(profiles.directory) if profiles else None
+
+    def work(path, limit, batch_rows):
+        return score_part(path, limit, batch_rows, profile_dir)
+
+    consume_parts(client, parts, work, args.batch_rows,
                   args.max_in_flight or 2 * args.workers, as_completed, accept)
     if stats["n_reviews"] != sum(limit for _, limit in parts):
         raise ValueError("Processed review count differs from the input plan")
@@ -160,12 +174,15 @@ def stop_engine(engine):
 def main():
     args = parse_args(__doc__, add_arguments=add_options)
     check_reference(args, VERSION)
-    timer = Timer()
+    warm_up()  # fixed synthetic examples; before engine startup, untimed/unprofiled
+    profiles = Profiles(args.output + ".profiles") if args.profile else None
+    timer = Timer(profiles)
     with timer("startup"):
         engine = start_engine(args)
     try:
+        warm_engine(engine, args)  # every worker ready; untimed/unprofiled
         with timer("compute"):
-            agg, stats = run_engine(engine, args)
+            agg, stats = run_engine(engine, args, profiles)
     finally:
         stop_engine(engine)
     with timer("table"):
@@ -173,11 +190,11 @@ def main():
     with timer("write"):
         write_table(rows, args.output)
     validate_output(args, VERSION)
-    config = (f"batch_rows={args.batch_rows};memory_limit={memory_per_worker(args)};"
-              "threads_per_worker=1;partition=file;merge=driver_in_place;"
-              f"max_in_flight={args.max_in_flight or 2 * args.workers}")
-    report(args, VERSION, timer, stats, IMPORT_S, config)
-
+    config = engine_config(args)
+    if profiles:
+        profiles.finish()
+    else:
+        report(args, VERSION, timer, stats, IMPORT_S, config)
 
 if __name__ == "__main__":
     main()

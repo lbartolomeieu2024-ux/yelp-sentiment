@@ -17,15 +17,17 @@ Do not edit `src/run_common.py` or `src/io_utils.py`. If you need a change there
 
 1. **Section 1, `add_options(parser)`**: add options only your version has
    (for example `--batch-size`). The common ones already exist: `--input`, `--n-reviews`
-   (default: all), `--workers`, `--output`, `--results`, `--reference`, `--repetition`, `--cache`.
+   (default: all), `--workers`, `--output`, `--results`, `--reference`, `--repetition`, `--cache`, `--profile`.
 2. **Section 2, threads**: `set_threads(1)` for pure Python. Polars uses `args.workers`.
 3. **Section 3, imports**: import your engine here. The time is measured as `IMPORT_S`.
-4. **Section 4, the engine**, three functions:
+4. **Section 4, the engine**, four functions:
    - `start_engine(args)`: start the pool or cluster; return it (or None). Counted as `startup_s`.
-   - `run_engine(engine, args)`: read, score and aggregate. Return `(agg, stats)`.
+   - `warm_engine(engine, args)`: prepare every worker outside timers/profiles.
+   - `run_engine(engine, args, profiles=None)`: read, score and aggregate. Return `(agg, stats)`.
      `agg` has the same structure as the result of `process_batch`. `stats` must contain
      `n_reviews`; add `read_s`, `score_s`, `aggregate_s` and `merge_s` when you can measure them
-     (summed over workers). Missing values stay empty in the CSV.
+     as elapsed times only where separately measurable. Overlapping parallel
+     read/score/aggregate stages remain `NaN`; do not sum worker durations.
    - `stop_engine(engine)`: shut it down.
 5. **`config`** in `main()`: a short text with your own settings, for example
    `"batch_size=67108864"`. This is also where `batch_size` goes; it has no column of its own.
@@ -41,8 +43,8 @@ Do not change `main()` otherwise. It is identical in all versions.
 | `merge_s` | merging the partial results (part of `compute_s`) |
 | `table_s`, `write_s` | build the final table and write it (common code in `main`) |
 | `elapsed_s` | `compute_s + table_s + write_s` |
-| `read_s`, `score_s`, `aggregate_s` | work summed over all workers |
-| `idle_s` | `workers x compute_s - (read_s + score_s + aggregate_s)` |
+| `read_s`, `score_s`, `aggregate_s` | available elapsed breakdowns; NaN for overlapping parallel stages |
+| `idle_s` | NaN: elapsed stages do not measure worker/thread idle time |
 
 `--cache warm|cold` is only a label: whoever launches the run says whether the input file was
 already in the page cache. Input: JSON for sequential and processes, the folder
@@ -85,3 +87,37 @@ Summary tables stay outside Git at
 `~/scratch/yelp_tables/job<array-job-id>/<version>_w<workers>_rep<rep>.csv`.
 `TABLE_ROOT` overrides the root. This same naming rule applies to all four
 versions and keeps different submissions from overwriting each other.
+
+## Untimed warm-up and optional stage profiles
+
+Every repetition calls `warm_up()` on fixed synthetic examples before engine
+creation. It does not read or cache the measured input. After engine creation,
+`warm_engine()` makes all process/Dask workers ready, also outside timers and
+profiles. Workers cannot be prepared before they exist. Process workers wait
+at a gate during startup, then all perform warm-up and meet a readiness barrier;
+Dask calls warm-up in every worker. Sequential and Polars use the same protocol,
+with no separate child workers. Polars warms its native scoring/grouping path.
+`startup_s` reports driver imports plus engine creation/launch; the additional
+worker-readiness wait and warm-up are excluded, as is engine shutdown.
+
+`--profile` is available in every current runner. It writes stage files into
+`<output>.profiles/` and prints the top functions. Use a fresh output path; an
+existing profiles folder is not overwritten. Files include `startup.prof`,
+`compute.prof`, `table.prof`, `write.prof`, plus available compute parts:
+serial `read`/`score`, Polars `read`/`score`/`aggregate`, and parallel worker
+`read`/`score` plus driver `merge`. Nested stages pause their parent's Python
+profiler, so `compute.prof` is driver orchestration rather than a duplicate
+of all nested profiles. Worker profiles combine Python call statistics across
+workers, not human elapsed benchmark time. Imports that happen before `main()`
+are reported in `startup_s` but are outside `startup.prof`.
+
+Warm-up and output validation are not profiled. Profiling adds overhead, never
+appends a benchmark timing row, and cannot expose individual operations inside
+Polars' Rust engine. The output table is still written and validated. Whole-
+process `/usr/bin/time` reports include warm-up and validation.
+
+New benchmark configs carry `timing=elapsed;warmup=synthetic`; keep these runs
+separate from earlier measurements made without this warm-up protocol.
+Dask records `max_in_flight_per_worker=2` for its default scheduling policy and
+`slurm_75pct_per_worker` for derived memory, keeping the config stable across
+worker counts. Explicit overrides remain distinct; effective values are logged.

@@ -13,7 +13,7 @@ from src.io_utils import append_result_row
 from src.validation import validate_table
 # The timing code lives in src/timing.py, one copy for every version. Timer and TimedIterator are
 # imported here so that "from src.run_common import Timer, TimedIterator" keeps working.
-from src.timing import Timer, TimedIterator, idle_seconds  # noqa: F401
+from src.timing import Profiles, Timer, TimedIterator, profile_stage  # noqa: F401
 
 
 def parse_args(description="", add_arguments=None):
@@ -32,6 +32,8 @@ def parse_args(description="", add_arguments=None):
                    help="sequential one-worker summary for the same reviews; required for candidate runs")
     p.add_argument("--repetition", type=int, default=1, help="repetition number (1-5)")
     p.add_argument("--cache", choices=["warm", "cold"], default="warm", help="page cache state at start (set by whoever launches the run)")
+    p.add_argument("--profile", action="store_true",
+                   help="save separate stage profiles beside the output; do not log benchmark timings")
     if add_arguments:
         add_arguments(p)
     args = p.parse_args()
@@ -74,6 +76,18 @@ def validate_output(args, version):
 
 THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "POLARS_MAX_THREADS")
 
+WARMUP_RECORDS = (
+    ("warmup", "2000-01", 5, "Excellent friendly service."),
+    ("warmup", "2000-01", 1, "Very bad service."),
+    ("warmup", "2000-02", 3, "A table and a chair."),
+)
+
+
+def warm_up():
+    """Prepare scoring and counters on fixed examples, without reading the input."""
+    from src.aggregate import process_batch, to_table
+    to_table(process_batch(WARMUP_RECORDS))
+
 
 def set_threads(n):
     """Limit the hidden threads of the numeric libraries to n per process.
@@ -108,11 +122,8 @@ def write_table(rows, path):
 def report(args, version, timer, stats, import_s, config=""):
     """Print the summary of one run and append one row to the results CSV.
 
-    stats is the dictionary returned by the engine. It must contain "n_reviews".
-    It may also contain read_s, score_s and aggregate_s (work done inside the
-    workers, added over all workers) and merge_s (time spent in the main process
-    combining partial results).
-    stats may override idle_s when worker work cannot be measured (NaN).
+    stats must contain n_reviews. Available stage breakdowns are elapsed time;
+    overlapping parallel read/score stages and idle time remain unmeasured (NaN).
     import_s is the time spent on imports. config is a short text with the
     options that only this version has (for example "batch=64MiB").
     """
@@ -120,13 +131,13 @@ def report(args, version, timer, stats, import_s, config=""):
     compute, table, write = t["compute"], t["table"], t["write"]
     elapsed = compute + table + write          # startup is NOT included
     startup = import_s + t.get("startup", 0.0)  # imports + creating the pool or cluster
-    read_s = stats.get("read_s", 0.0)
-    score_s = stats.get("score_s", 0.0)
-    aggregate_s = stats.get("aggregate_s", 0.0)
+    read_s = stats.get("read_s", float("nan"))
+    score_s = stats.get("score_s", float("nan"))
+    aggregate_s = stats.get("aggregate_s", float("nan"))
     merge_s = stats.get("merge_s", 0.0)
-    # time the workers could have worked but did not (read, score and aggregate are added over all workers)
-    idle_s = stats.get("idle_s", idle_seconds(args.workers, compute, read_s + score_s + aggregate_s))
+    idle_s = float("nan")
     load = node_load()
+    config = "timing=elapsed;warmup=synthetic" + (f";{config}" if config else "")
 
     print(f"{version} | {stats['n_reviews']} reviews | workers {args.workers} | startup {startup:.2f}s"
           f" | compute {compute:.3f}s | table {table:.3f}s | write {write:.3f}s | total {elapsed:.3f}s"

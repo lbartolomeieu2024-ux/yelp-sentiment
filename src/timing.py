@@ -1,21 +1,114 @@
-"""Measure the stages of the pipeline with the same code in every version.
+"""Elapsed stage timers and optional separate Python profiles.
 
-The sequential, process-pool, Dask, and Polars versions all time the same
-stages with this module, so the times in the results CSV can be compared.
-Timer and TimedIterator are the classes of the common template:
-src/run_common.py imports them from here, so there is only one copy of them.
-
-Timing the work of the workers
-------------------------------
-Each process has its own memory, so the main process cannot read the clock of
-a worker. Every worker therefore calls timed_batch for its own batch and
-returns the times together with its partial table. The main process adds them
-up with add_times, and idle_seconds gives the time the workers could have
-worked but did not.
+Current parallel runners return counts through profiled_batch, not summed
+worker durations. Profiles of worker reading/scoring are diagnostics only.
+TimedIterator separates serial reading from scoring. The older timed_batch
+and idle_seconds helpers remain available for historical worker-time checks.
 """
 
 import time
-from contextlib import contextmanager
+import cProfile
+import pstats
+from contextlib import contextmanager, nullcontext
+from pathlib import Path
+
+
+class Profiles:
+    """Optional separate Python profiles; nested stages pause their parent.
+
+    The compute profile covers driver orchestration. Reading/scoring profiles
+    from worker processes are combined separately, never treated as elapsed
+    benchmark timings. Warm-up and validation are not profiled.
+    """
+    def __init__(self, directory, worker=False):
+        self.directory = Path(directory)
+        if not worker:
+            self.directory.mkdir(parents=True, exist_ok=False)
+        self.worker = worker
+        self.profiles = {}
+        self.active = None
+
+    @contextmanager
+    def stage(self, name):
+        previous = self.active
+        if previous is not None:
+            previous.disable()
+        if name not in self.profiles:
+            self.profiles[name] = cProfile.Profile()
+        profiler = self.profiles[name]
+        self.active = profiler
+        profiler.enable()
+        try:
+            yield
+        finally:
+            profiler.disable()
+            self.active = previous
+            if previous is not None:
+                previous.enable()
+
+    def save_worker(self):
+        import os
+        for name, profiler in self.profiles.items():
+            profiler.dump_stats(str(self.directory / f"worker-{os.getpid()}-{name}.prof"))
+
+    def finish(self):
+        for name, profiler in self.profiles.items():
+            profiler.dump_stats(str(self.directory / f"{name}.prof"))
+        for name in ("read", "score"):
+            paths = sorted(self.directory.glob(f"worker-*-{name}.prof"))
+            if paths:
+                target = self.directory / f"{name}.prof"
+                sources = ([target] if target.exists() else []) + paths
+                combined = pstats.Stats(*(str(path) for path in sources))
+                combined.dump_stats(str(target))
+                for path in paths:
+                    path.unlink()
+        for path in sorted(self.directory.glob("*.prof")):
+            print(f"\nPROFILE {path.stem}: {path}")
+            stats = pstats.Stats(str(path)).strip_dirs()
+            for order in ("tottime", "cumulative"):
+                stats.sort_stats(order).print_stats(15)
+        print("Profiled run: no benchmark timing row was recorded.")
+
+
+_WORKER_PROFILES = {}
+
+
+def profile_stage(profiles, name):
+    return profiles.stage(name) if profiles else nullcontext()
+
+
+def profiled_batch(work, records, profile_dir=None):
+    """Stream and count worker records; profile reading/scoring only on request."""
+    profiles = None
+    if profile_dir is not None:
+        if profile_dir not in _WORKER_PROFILES:
+            _WORKER_PROFILES[profile_dir] = Profiles(profile_dir, worker=True)
+        profiles = _WORKER_PROFILES[profile_dir]
+    count = 0
+
+    def counted_records():
+        nonlocal count
+        if profiles is None:
+            for record in records:
+                count += 1
+                yield record
+            return
+        iterator = iter(records)
+        while True:
+            with profiles.stage("read") if profiles else nullcontext():
+                try:
+                    record = next(iterator)
+                except StopIteration:
+                    return
+            count += 1
+            yield record
+
+    with profiles.stage("score") if profiles else nullcontext():
+        result = work(counted_records())
+    if profiles:
+        profiles.save_worker()
+    return result, {"n_reviews": count}
 
 
 class Timer:
@@ -24,11 +117,12 @@ class Timer:
     # The stages are startup, compute, table, and write. To measure one, create
     # timer = Timer() and run the code inside a with timer("compute") block.
     # timer.seconds["compute"] then holds the seconds spent inside the block.
-    def __init__(self):
+    def __init__(self, profiles=None):
         """Start with no measured stages."""
         # Keep the accumulated seconds per stage, for example
         # {"compute": 250.1, "table": 9.1}.
         self.seconds = {}
+        self.profiles = profiles
 
     @contextmanager
     def __call__(self, name):
@@ -37,7 +131,8 @@ class Timer:
         t0 = time.perf_counter()
         try:
             # The code inside the with block runs here.
-            yield
+            with self.profiles.stage(name) if self.profiles else nullcontext():
+                yield
         finally:
             # This runs even if the block raises an error, so the time is
             # always recorded. Adding to the previous value makes a stage that
@@ -54,9 +149,10 @@ class TimedIterator:
     # request for the next review separates the reading from the scoring.
     # The cost is two clock reads per review (about 0.1 microseconds), which is
     # tiny next to VADER (about 400 microseconds per review).
-    def __init__(self, iterable):
+    def __init__(self, iterable, profiles=None):
         """Start from any iterable of reviews, with nothing read yet."""
         self._it = iter(iterable)
+        self.profiles = profiles
 
         # Count the reviews that were read and the total time spent reading.
         self.count = 0
@@ -71,7 +167,11 @@ class TimedIterator:
         t0 = time.perf_counter()
         try:
             # This is the reading: one line of the file plus its JSON parsing.
-            item = next(self._it)
+            if self.profiles:
+                with self.profiles.stage("read"):
+                    item = next(self._it)
+            else:
+                item = next(self._it)
         finally:
             # This also runs when the reviews run out, so the last read is
             # counted too.

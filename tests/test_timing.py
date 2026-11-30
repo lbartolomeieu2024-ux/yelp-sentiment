@@ -16,7 +16,7 @@ import pytest
 
 from src import run_common, timing
 from src.aggregate import process_batch
-from src.timing import Timer, TimedIterator, add_times, idle_seconds, timed_batch
+from src.timing import Profiles, Timer, TimedIterator, add_times, idle_seconds, profiled_batch, timed_batch
 
 # These are three reviews of the worked example of tests/test_aggregate.py.
 EXAMPLE = [("B1", "2018-07", 5, "The pizza was great and the staff were friendly."),
@@ -165,24 +165,17 @@ def test_times_come_back_from_worker_processes():
     assert stats["read_s"] >= 0 and stats["score_s"] > 0
 
 
-@pytest.mark.parametrize("idle_override", [None, float("nan")])
-def test_report_writes_idle_column(tmp_path, idle_override):
-    """The row written by the template must have idle_s as defined in src/timing.py."""
+def test_report_does_not_infer_idle_from_elapsed_stages(tmp_path):
+    """Elapsed stages must not be multiplied by workers to infer idle time."""
     args = argparse.Namespace(workers=4, results=str(tmp_path / "runs.csv"), repetition=1, cache="warm")
     timer = Timer()
     timer.seconds.update({"startup": 0.5, "compute": 100.0, "table": 2.0, "write": 1.0})
     stats = {"n_reviews": 1000, "read_s": 10.0, "score_s": 280.0, "aggregate_s": 10.0, "merge_s": 20.0}
-    if idle_override is not None:
-        stats["idle_s"] = idle_override
     run_common.report(args, "test", timer, stats, import_s=0.25, config="batch=1")
     with open(args.results, newline="") as f:
         row = next(csv.DictReader(f))
 
-    # Four workers for 100 s have 400 s available, of which 300 s were worked.
-    if idle_override is None:
-        assert float(row["idle_s"]) == 100.0
-    else:
-        assert row["idle_s"] == "nan"
+    assert row["idle_s"] == "nan"
 
     # The elapsed time is compute + table + write. The startup (imports plus
     # creating the workers) is not included; it has its own column.
@@ -211,3 +204,50 @@ def test_reference_required_before_candidate_run(tmp_path):
         with pytest.raises(ValueError, match="overwrite"):
             run_common.check_reference(args, "polars")
         setattr(args, target, previous)
+
+
+def test_parallel_batch_returns_counts_not_summed_durations():
+    result, stats = profiled_batch(sum, iter([1, 2, 3]))
+    assert result == 6
+    assert stats == {"n_reviews": 3}
+
+
+def test_separate_profiles_pause_parent_and_combine_worker_parts(tmp_path, capsys):
+    import pstats
+
+    def read_marker():
+        return 1
+
+    def table_marker():
+        return 2
+
+    folder = tmp_path / "profiles"
+    profiles = Profiles(folder)
+    timer = Timer(profiles)
+    with timer("compute"):
+        with profiles.stage("read"):
+            read_marker()
+    with timer("table"):
+        table_marker()
+    # Two worker batches accumulate into the same read/score profiles.
+    for _ in range(2):
+        result, stats = profiled_batch(sum, iter([1, 2, 3]), str(folder))
+        assert result == 6 and stats == {"n_reviews": 3}
+    profiles.finish()
+    assert {p.name for p in folder.glob("*.prof")} == {"compute.prof", "table.prof", "read.prof", "score.prof"}
+    compute = pstats.Stats(str(folder / "compute.prof")).stats
+    table = pstats.Stats(str(folder / "table.prof")).stats
+    assert not any(key[2] == "read_marker" for key in compute)
+    assert any(key[2] == "table_marker" for key in table)
+    assert "no benchmark timing row" in capsys.readouterr().out
+
+
+def test_unmeasured_parallel_breakdown_stays_nan(tmp_path):
+    args = argparse.Namespace(workers=4, results=str(tmp_path / "runs.csv"), repetition=1, cache="warm")
+    timer = Timer()
+    timer.seconds.update({"startup": 0.5, "compute": 10, "table": 2, "write": 1})
+    run_common.report(args, "processes", timer, {"n_reviews": 20, "merge_s": 0.5}, 0.1)
+    with open(args.results, newline="") as stream:
+        row = next(csv.DictReader(stream))
+    assert row["read_s"] == row["score_s"] == row["aggregate_s"] == row["idle_s"] == "nan"
+    assert float(row["elapsed_s"]) == 13

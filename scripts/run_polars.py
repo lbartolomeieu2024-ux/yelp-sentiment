@@ -4,8 +4,8 @@ This script currently reads prepared Parquet files, optionally limits the number
 of reviews, and scores their text using the same VADER function as the sequential
 baseline. It groups reviews by business and month, saves the summary table, and
 appends one measurement row per normal run using the shared template. An optional
---profile flag reports Python function calls and their costs without appending
-benchmark measurements.
+--profile python or --profile syscalls reports calls per stage without
+appending benchmark measurements.
 
 What Polars does here
 --------------------
@@ -31,7 +31,7 @@ _t0 = time.perf_counter()
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.run_common import (
-    check_reference, validate_output, Profiles, WARMUP_RECORDS,
+    check_reference, validate_output, create_profiles, WARMUP_RECORDS,
     Timer, parse_args, report, set_threads, write_table,
 )
 
@@ -206,7 +206,7 @@ def stop_engine(engine):
 def main():
     check_reference(args, VERSION)
     warm_up()  # fixed synthetic examples; before engine startup, untimed/unprofiled
-    profiles = Profiles(args.profile_dir or args.output + ".profiles") if args.profile else None
+    profiles = create_profiles(args)
     timer = Timer(profiles)
     with timer("startup"):
         engine = start_engine(args)

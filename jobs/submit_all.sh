@@ -15,11 +15,12 @@
 #
 # The main settings:
 #
-#   DATASET=sample        Use the prepared 10k sample. Default: full dataset.
-#   VERSIONS=polars       Run only Polars. Other choices: dask, processes, sequential.
-#   WORKER_LIST=2         Use two workers (two threads for Polars).
-#   REPS=1-5              Run five times. REPS=1 runs just once.
-#   EXTRA="--profile"     Profile the code instead of recording benchmark timings.
+#   DATASET=sample              Use the prepared 10k sample. Default: full dataset.
+#   VERSIONS=polars             Run only Polars. Other choices: dask, processes, sequential.
+#   WORKER_LIST=2               Use two workers (two threads for Polars).
+#   REPS=1-5                    Run five times. REPS=1 runs just once.
+#   EXTRA="--profile python"    Profile Python calls per stage; no benchmark timings.
+#   EXTRA="--profile syscalls"  Profile system calls per stage instead (requires strace).
 #
 # First complete the setup below. Then choose the version you want to run.
 
@@ -86,10 +87,25 @@
 #
 # Timings:       $OUT/timings/job<id>/<version>_w<workers>_rep<rep>.csv
 # Summary table: the "output=" path printed in each Slurm log
-# Profiles:     $OUT/profiles/job<id>/<version>_w<workers>_rep<rep>/
+# Python calls: $OUT/profiles/python/job<id>/<version>_w<workers>_rep<rep>/*.prof
+# Syscalls:     $OUT/profiles/syscalls/job<id>/<version>_w<workers>_rep<rep>/*.csv
 #
-# Profiling still checks output correctness. It does NOT add benchmark timings.
-# To turn profiling off, leave EXTRA="--profile" out of the command.
+# Choose ONE command from the examples below, then paste it into the terminal.
+# Each example is a complete command; the trailing backslash continues it onto
+# the next line. Do not run every example unless you want every listed job.
+#
+# Python mode: function calls per stage, saved as .prof files.
+# Syscall mode: system-call counts/errors/durations per stage, saved as .csv files.
+# Both modes include available worker read/score stages. Syscall tracing also
+# follows native threads. Warm-up and validation are outside the stage reports.
+# Profiling still checks output correctness and does NOT add benchmark timings.
+#
+# Syscalls require strace on the execution node and permission to trace there.
+# Start with DATASET=sample and its matching REFERENCE_TABLE: tracing is slower.
+# The examples use the DATASET chosen in step 1; they do not switch it for you.
+# See docs/profiling.md for stage attribution and how to interpret the reports.
+#
+# Profiling OFF: set EXTRA="" explicitly, clearing any previously exported mode.
 
 
 VERSIONS=${VERSIONS:-"processes dask polars"}
@@ -118,12 +134,17 @@ done
 # Normal: one worker, five repetitions.
 #
 #   VERSIONS=sequential WORKER_LIST=1 REPS=1-5 \
-#   bash jobs/submit_all.sh
+#   EXTRA="" bash jobs/submit_all.sh
 #
-# Profile: one worker, one repetition.
+# Python-call profiling: one worker, one repetition.
 #
 #   VERSIONS=sequential WORKER_LIST=1 REPS=1 \
-#   EXTRA="--profile" bash jobs/submit_all.sh
+#   EXTRA="--profile python" bash jobs/submit_all.sh
+#
+# System-call profiling: one worker, one repetition.
+#
+#   VERSIONS=sequential WORKER_LIST=1 REPS=1 \
+#   EXTRA="--profile syscalls" bash jobs/submit_all.sh
 
 
 # ----------------------------------------------------------------------------
@@ -132,12 +153,17 @@ done
 # Normal: two workers, five repetitions.
 #
 #   VERSIONS=processes WORKER_LIST=2 REPS=1-5 \
-#   bash jobs/submit_all.sh
+#   EXTRA="" bash jobs/submit_all.sh
 #
-# Profile: two workers, one repetition.
+# Python-call profiling: two workers, one repetition.
 #
 #   VERSIONS=processes WORKER_LIST=2 REPS=1 \
-#   EXTRA="--profile" bash jobs/submit_all.sh
+#   EXTRA="--profile python" bash jobs/submit_all.sh
+#
+# System-call profiling: two workers, one repetition.
+#
+#   VERSIONS=processes WORKER_LIST=2 REPS=1 \
+#   EXTRA="--profile syscalls" bash jobs/submit_all.sh
 
 
 # ----------------------------------------------------------------------------
@@ -146,12 +172,17 @@ done
 # Normal: two workers, five repetitions. Saves benchmark timing rows.
 #
 #   VERSIONS=dask WORKER_LIST=2 REPS=1-5 \
-#   bash jobs/submit_all.sh
+#   EXTRA="" bash jobs/submit_all.sh
 #
-# Profile: two workers, one repetition. Saves profiles, not benchmark timing rows.
+# Python-call profiling: two workers, one repetition. Saves profiles, not benchmark timing rows.
 #
 #   VERSIONS=dask WORKER_LIST=2 REPS=1 \
-#   EXTRA="--profile" bash jobs/submit_all.sh
+#   EXTRA="--profile python" bash jobs/submit_all.sh
+#
+# System-call profiling: two workers, one repetition.
+#
+#   VERSIONS=dask WORKER_LIST=2 REPS=1 \
+#   EXTRA="--profile syscalls" bash jobs/submit_all.sh
 
 
 # ----------------------------------------------------------------------------
@@ -160,23 +191,28 @@ done
 # Normal: two threads, five repetitions. Scoring always uses map_elements.
 #
 #   VERSIONS=polars WORKER_LIST=2 REPS=1-5 \
-#   bash jobs/submit_all.sh
+#   EXTRA="" bash jobs/submit_all.sh
 #
-# Profile: two threads, one repetition.
+# Python-call profiling: two threads, one repetition.
 #
 #   VERSIONS=polars WORKER_LIST=2 REPS=1 \
-#   EXTRA="--profile" bash jobs/submit_all.sh
+#   EXTRA="--profile python" bash jobs/submit_all.sh
+#
+# System-call profiling: two threads, one repetition.
+#
+#   VERSIONS=polars WORKER_LIST=2 REPS=1 \
+#   EXTRA="--profile syscalls" bash jobs/submit_all.sh
 
 # ----------------------------------------------------------------------------
 # COMPARE COMPLETED RUNS (run after all repetitions have finished)
 # ----------------------------------------------------------------------------
 # Full-data comparison: median, minimum, maximum and sequential speedup.
-#   .venv/bin/python scripts/analysis/compare_runs.py
+#   .venv/bin/python scripts/analysis/strong_scaling_comparison.py
 #
 # Sample comparison:
-#   .venv/bin/python scripts/analysis/compare_runs.py --dir results/final/sample
+#   .venv/bin/python scripts/analysis/strong_scaling_comparison.py --dir results/final/sample
 #
-# Summaries go to $OUT/summaries/. Incomplete groups are flagged. If you have
-# repeated an experiment, use --runs with the specific timing job folders to
-# select one experiment; duplicate repetition numbers are rejected.
+# Summaries go to $OUT/summaries/. The latest job per configuration is selected;
+# incomplete groups are flagged. Use --runs to select specific historical job
+# folders instead; duplicate repetition numbers within that selection are rejected.
 # A reference-creation run alone is not five sequential timing measurements.

@@ -73,9 +73,9 @@ appended. The version is `polars`, with `scoring=map_elements` in `config`.
 all input rows. Input can be one Parquet file or a folder of `part-*.parquet`
 files; those must represent the same reviews used by the baseline.
 
-Add `--profile` on a small input for separate `startup`, `compute`, `table`,
+Add `--profile python` on a small input for separate `startup`, `compute`, `table`,
 `write`, `read`, `score`, and `aggregate` profiles. They are saved under
-`<output>.profiles/` and printed by own and cumulative time. Nested profiles
+`<output>.profiles/python/` and printed by own and cumulative time. Nested profiles
 pause the parent: the compute profile shows orchestration, while reading,
 scoring and grouping have their own profiles. Use a fresh output filename.
 Imports before `main()`, warm-up and validation are outside these profiles.
@@ -124,7 +124,7 @@ selection of reviews.
 Each benchmark job saves `results/final/timings/job<id>/polars_w<workers>_rep<rep>.csv` when `OUT=results/final`.
 Summary tables go to
 `~/scratch/yelp_tables/job<array-job-id>/polars_w<workers>_rep<rep>.csv`; resource reports
-go beside their timing CSVs; profiling runs use `$OUT/profiles/job<id>/`. The shared job requests the `fortran` node, twice the
+go beside their timing CSVs; profiling runs use `$OUT/profiles/<python|syscalls>/job<id>/`. The shared job requests the `fortran` node, twice the
 worker count in Slurm CPUs, and the same memory rule as the other versions.
 The older `jobs/old/polars.sbatch` remains available, but the shared job is the
 comparison setup. Run a memory pilot before full-data measurements.
@@ -169,3 +169,5 @@ Before every repetition, Polars runs `map_elements` scoring and grouping on the
 same fixed synthetic examples used by the other runners. This warm-up happens
 before engine startup and outside timers/profiles; it never reads the measured
 Parquet input. Current benchmark configs include `timing=elapsed;warmup=synthetic`.
+
+Use `--profile syscalls` instead for per-stage syscall summaries, including native threads, under `<output>.profiles/syscalls/`. This reports kernel interactions, not internal Rust function calls. Shared jobs separate modes under `$OUT/profiles/python/` and `$OUT/profiles/syscalls/`. See [profiling details](profiling.md).

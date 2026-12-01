@@ -197,10 +197,12 @@ metadata/scheduler boundaries. They do not run Dask, VADER or real Parquet reads
 ## Current timing and profiling protocol
 
 The shared lifecycle performs untimed synthetic warm-up before engine creation
-and again in every Dask worker before timed compute. `--profile` produces
+and again in every Dask worker before timed compute. `--profile python` produces
 separate driver-stage and worker reading/scoring profiles beside the output
 without recording benchmark timing rows. Parallel read/score/aggregate elapsed
 subdivisions and idle time are `NaN`: worker durations are not summed into them.
 Default scheduling/memory config fields describe policies that remain stable
 across worker counts; the effective limits are printed outside timed compute.
 See `docs/how_to_add_a_version.md` for the common protocol and profile layout.
+
+`--profile syscalls` selects per-stage system-call tracing instead. Worker-local read/score markers override the driver stage; scheduler/background calls use the active driver stage. Reports are separated under `profiles/python/` and `profiles/syscalls/` by shared jobs. See [profiling details](profiling.md).

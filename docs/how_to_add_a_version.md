@@ -100,8 +100,8 @@ with no separate child workers. Polars warms its native scoring/grouping path.
 `startup_s` reports driver imports plus engine creation/launch; the additional
 worker-readiness wait and warm-up are excluded, as is engine shutdown.
 
-`--profile` is available in every current runner. It writes stage files into
-`<output>.profiles/` and prints the top functions. Use a fresh output path; an
+`--profile python` is available in every current runner. It writes stage files into
+`<output>.profiles/python/` and prints the top functions. Use a fresh output path; an
 existing profiles folder is not overwritten. Files include `startup.prof`,
 `compute.prof`, `table.prof`, `write.prof`, plus available compute parts:
 serial `read`/`score`, Polars `read`/`score`/`aggregate`, and parallel worker
@@ -110,6 +110,11 @@ profiler, so `compute.prof` is driver orchestration rather than a duplicate
 of all nested profiles. Worker profiles combine Python call statistics across
 workers, not human elapsed benchmark time. Imports that happen before `main()`
 are reported in `startup_s` but are outside `startup.prof`.
+
+`--profile syscalls` uses the same stage boundaries with strace instead, saving
+per-stage syscall CSV summaries in `<output>.profiles/syscalls/`. The shared job
+places either mode under `$OUT/profiles/<mode>/job<id>/<run>/`; `--profile-dir`
+overrides the final run directory. See [profiling details](profiling.md).
 
 Warm-up and output validation are not profiled. Profiling adds overhead, never
 appends a benchmark timing row, and cannot expose individual operations inside

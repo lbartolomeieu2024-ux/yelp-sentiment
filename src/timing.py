@@ -1,9 +1,8 @@
-"""Elapsed stage timers and optional separate Python profiles.
+"""Elapsed stage timers and optional separate stage profiles.
 
 Current parallel runners return counts through profiled_batch, not summed
 worker durations. Profiles of worker reading/scoring are diagnostics only.
-TimedIterator separates serial reading from scoring. The older timed_batch
-and idle_seconds helpers remain available for historical worker-time checks.
+TimedIterator separates serial reading from scoring.
 """
 
 import time
@@ -83,7 +82,8 @@ def profiled_batch(work, records, profile_dir=None):
     profiles = None
     if profile_dir is not None:
         if profile_dir not in _WORKER_PROFILES:
-            _WORKER_PROFILES[profile_dir] = Profiles(profile_dir, worker=True)
+            from src.syscall_profile import worker_profiles
+            _WORKER_PROFILES[profile_dir] = worker_profiles(profile_dir)
         profiles = _WORKER_PROFILES[profile_dir]
     count = 0
 
@@ -180,28 +180,6 @@ class TimedIterator:
         return item
 
 
-def timed_batch(work, records):
-    """Run work(records) and split its time into reading and scoring."""
-    # work is the function that consumes the reviews; in this project it is
-    # process_batch from src/aggregate.py. A worker calls timed_batch with
-    # process_batch and the reviews of its own batch, which come from
-    # read_reviews_range(path, start, end) in src/io_utils.py.
-    reader = TimedIterator(records)
-    t0 = time.perf_counter()
-
-    # Read, score, and update the counters, one review at a time. busy is the
-    # whole time of this batch.
-    result = work(reader)
-    busy = time.perf_counter() - t0
-
-    # Use the same names as the columns of the results CSV (src/io_utils.py).
-    # Everything in work that is not reading counts as scoring.
-    times = {"n_reviews": reader.count,
-             "read_s": reader.seconds,
-             "score_s": busy - reader.seconds}
-    return result, times
-
-
 def add_times(total, times):
     """Add the times of one batch to the total of the run, in place."""
     # The main process starts with stats = {} and calls add_times(stats, times)
@@ -213,13 +191,3 @@ def add_times(total, times):
 
     # Return the same dictionary, now updated.
     return total
-
-
-def idle_seconds(workers, compute_s, busy_s):
-    """Return the time the workers could have worked but did not (idle_s)."""
-    # The workers are available during the whole compute stage, so together
-    # they have workers * compute_s seconds. busy_s is what they really worked:
-    # read_s + score_s + aggregate_s, added over all the workers. What is left
-    # is lost time: creating the workers, waiting for the main process (for
-    # example while it merges), and waiting for the slowest worker to finish.
-    return workers * compute_s - busy_s

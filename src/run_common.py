@@ -32,8 +32,8 @@ def parse_args(description="", add_arguments=None):
                    help="sequential one-worker summary for the same reviews; required for candidate runs")
     p.add_argument("--repetition", type=int, default=1, help="repetition number (1-5)")
     p.add_argument("--cache", choices=["warm", "cold"], default="warm", help="page cache state at start (set by whoever launches the run)")
-    p.add_argument("--profile", action="store_true",
-                   help="save separate stage profiles beside the output; do not log benchmark timings")
+    p.add_argument("--profile", nargs="?", const="python", choices=["python", "syscalls"],
+                   help="profile each stage using Python calls or syscalls; omit for benchmark timings")
     p.add_argument("--profile-dir", default=None, help="optional directory for stage profiles")
     if add_arguments:
         add_arguments(p)
@@ -48,7 +48,21 @@ def parse_args(description="", add_arguments=None):
         args.profile_dir = os.path.expanduser(args.profile_dir)
     if args.reference is not None:
         args.reference = os.path.expanduser(args.reference)
+    if args.profile == "syscalls":
+        from src.syscall_profile import launch_if_needed
+        launch_if_needed(args)
     return args
+
+
+def create_profiles(args):
+    """Use one profiling mode and output-directory rule for every runner."""
+    if not args.profile:
+        return None
+    directory = args.profile_dir or os.path.join(args.output + ".profiles", args.profile)
+    if args.profile == "syscalls":
+        from src.syscall_profile import SyscallProfiles
+        return SyscallProfiles(directory)
+    return Profiles(directory)
 
 
 def check_reference(args, version):

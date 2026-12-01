@@ -11,7 +11,7 @@ _t0 = time.perf_counter()
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.run_common import (
-    check_reference, validate_output, Profiles, profile_stage, warm_up,
+    check_reference, validate_output, create_profiles, profile_stage, warm_up,
     Timer, parse_args, report, set_threads, write_table,
 )
 
@@ -175,7 +175,7 @@ def main():
     args = parse_args(__doc__, add_arguments=add_options)
     check_reference(args, VERSION)
     warm_up()  # fixed synthetic examples; before engine startup, untimed/unprofiled
-    profiles = Profiles(args.profile_dir or args.output + ".profiles") if args.profile else None
+    profiles = create_profiles(args)
     timer = Timer(profiles)
     with timer("startup"):
         engine = start_engine(args)

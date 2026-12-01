@@ -5,8 +5,8 @@ import pytest
 
 pd = pytest.importorskip("pandas")
 
-from src.comparison import comparison_table, load_runs
-from scripts.analysis import compare_runs
+from src.comparison import comparison_table, latest_submissions, load_runs
+from scripts.analysis import strong_scaling_comparison as compare_runs
 
 
 def measurements(tmp_path, parallel_times=(40, 50, 50, 60, 200), baseline_runs=5):
@@ -62,7 +62,33 @@ def test_cli_reads_timing_files_and_saves_summary(tmp_path, monkeypatch):
     directory = tmp_path / "timings" / "job123"
     directory.mkdir(parents=True)
     runs.to_csv(directory / "measurements.csv", index=False)
-    monkeypatch.setattr(sys, "argv", ["compare_runs.py", "--dir", str(tmp_path)])
+    monkeypatch.setattr(sys, "argv", ["strong_scaling_comparison.py", "--dir", str(tmp_path)])
     compare_runs.main()
-    saved = pd.read_csv(tmp_path / "summaries" / "comparison.csv")
+    saved = pd.read_csv(tmp_path / "summaries" / "strong_scaling_table.csv")
     assert saved.set_index("version").loc["dask", "speedup"] == 2
+    assert (tmp_path / "summaries" / "strong_scaling_plot.png").stat().st_size > 10000
+
+
+def test_latest_submission_does_not_fill_missing_repetitions(tmp_path):
+    runs = measurements(tmp_path)
+    old_dir, new_dir = tmp_path / "job100", tmp_path / "job200"
+    old_dir.mkdir()
+    new_dir.mkdir()
+    runs.assign(date="2026-11-30T12:00:00").to_csv(old_dir / "runs.csv", index=False)
+    runs[runs.version == "dask"].iloc[:2].assign(date="2026-12-01T12:00:00").to_csv(new_dir / "runs.csv", index=False)
+    selected = latest_submissions(load_runs([old_dir / "runs.csv", new_dir / "runs.csv"]))
+    table = comparison_table(selected).set_index("version")
+    assert table.loc["sequential", "runs"] == 5
+    assert table.loc["dask", "runs"] == 2
+    assert table.loc["dask", "status"] == "incomplete repetitions"
+    assert str(new_dir) == table.loc["dask", "job_folders"]
+
+
+def test_plot_keeps_different_input_sizes_separate(tmp_path):
+    runs = measurements(tmp_path)
+    larger = runs.copy()
+    larger["n_reviews"] = 2000
+    table = comparison_table(pd.concat([runs, larger]))
+    paths = compare_runs.plot_comparison(table, tmp_path / "plot.png")
+    assert len(paths) == 2
+    assert all(path.stat().st_size > 10000 for path in paths)

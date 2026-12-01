@@ -1,6 +1,6 @@
 """Check the shared timing code of src/timing.py.
 
-The tests cover Timer, TimedIterator, timed_batch, add_times, and idle_seconds,
+The tests cover Timer, TimedIterator, profiled_batch, and add_times,
 and confirm that the common template uses this same code. Short sleeps stand in
 for reading and scoring where a known duration is needed; three reviews of the
 team's worked example are used where a real batch is needed.
@@ -16,7 +16,7 @@ import pytest
 
 from src import run_common, timing
 from src.aggregate import process_batch
-from src.timing import Profiles, Timer, TimedIterator, add_times, idle_seconds, profiled_batch, timed_batch
+from src.timing import Profiles, Timer, TimedIterator, add_times, profiled_batch
 
 # These are three reviews of the worked example of tests/test_aggregate.py.
 EXAMPLE = [("B1", "2018-07", 5, "The pizza was great and the staff were friendly."),
@@ -32,10 +32,10 @@ def slow_reviews(n, seconds):
 
 
 def score_batch(reviews):
-    """Score one batch in a worker process and return its table and its times."""
+    """Score one batch in a worker process and return its table and review count."""
     # This must be a top-level function, so the pool can send it to the worker
     # processes of test_times_come_back_from_worker_processes.
-    return timed_batch(process_batch, reviews)
+    return profiled_batch(process_batch, reviews)
 
 
 def test_timer_accumulates_per_stage():
@@ -80,37 +80,6 @@ def test_timed_iterator_counts_and_times():
     assert 0.03 <= reader.seconds < 0.15
 
 
-def test_timed_batch_splits_read_and_score():
-    """timed_batch must split the time of a batch into reading and scoring."""
-    def work(reviews):
-        """Spend 0.01 s of "scoring" on each review and return their sum."""
-        total = 0
-        for review in reviews:
-            time.sleep(0.01)
-            total += review
-        return total
-
-    # The result of work comes back unchanged, and the times use the names of
-    # the results CSV.
-    result, times = timed_batch(work, slow_reviews(5, 0.02))
-    assert result == 0 + 1 + 2 + 3 + 4
-    assert set(times) == {"n_reviews", "read_s", "score_s"}
-    assert times["n_reviews"] == 5
-
-    # There were five reads of 0.02 s and five scorings of 0.01 s.
-    assert times["read_s"] >= 5 * 0.02
-    assert times["score_s"] >= 5 * 0.01
-    assert times["read_s"] > times["score_s"]
-
-
-def test_timed_batch_same_table_as_process_batch():
-    """Timing a batch must not change its result: the table of process_batch."""
-    partial, times = timed_batch(process_batch, EXAMPLE)
-    assert partial == process_batch(EXAMPLE)
-    assert times["n_reviews"] == 3
-    assert times["read_s"] >= 0 and times["score_s"] > 0
-
-
 def test_add_times_in_place():
     """add_times must add batch after batch into the same dictionary."""
     stats = {}
@@ -127,22 +96,6 @@ def test_add_times_in_place():
     assert add_times(stats, {}) == stats
 
 
-def test_idle_seconds():
-    """Idle time must be workers x compute minus the work done by the workers."""
-    # One worker that is busy all the time leaves nothing idle. Four workers
-    # with 400 s available that worked 300 s leave 100 s idle.
-    assert idle_seconds(1, 100.0, 100.0) == 0.0
-    assert idle_seconds(4, 100.0, 300.0) == 100.0
-
-    # Check the formula with the pilot of the process pool on the cluster
-    # (results/pilot, 14 Nov, job 29846): 16 workers, a collect phase of
-    # 342.806 s, and 55.801 s of reading plus 4565.358 s of scoring over all
-    # the workers. The 16 workers did not work for 864 s, 15.7 % of their time.
-    idle = idle_seconds(16, 342.806, 55.801 + 4565.358)
-    assert idle == pytest.approx(863.737)
-    assert idle / (16 * 342.806) == pytest.approx(0.157, abs=0.001)
-
-
 def test_template_uses_this_timing_code():
     """The template must use the classes of src/timing.py: only one copy exists."""
     assert run_common.Timer is timing.Timer
@@ -150,19 +103,18 @@ def test_template_uses_this_timing_code():
 
 
 def test_times_come_back_from_worker_processes():
-    """With real processes, each worker must return the times of its batch."""
+    """With real processes, each worker must return the review count of its batch."""
     # The last worker gets no reviews.
     batches = [EXAMPLE[:2], EXAMPLE[2:], []]
     stats = {}
 
     # "spawn" starts the workers as new processes that share nothing with this
     # one, so everything they report really travels back through the return
-    # value. The main process adds the times of every batch.
+    # value. The main process adds the counts of every batch.
     with multiprocessing.get_context("spawn").Pool(2) as pool:
         for partial, times in pool.map(score_batch, batches):
             add_times(stats, times)
-    assert stats["n_reviews"] == 3
-    assert stats["read_s"] >= 0 and stats["score_s"] > 0
+    assert stats == {"n_reviews": 3}
 
 
 def test_report_does_not_infer_idle_from_elapsed_stages(tmp_path):

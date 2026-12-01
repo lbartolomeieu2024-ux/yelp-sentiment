@@ -4,10 +4,8 @@ Run on the cluster, inside an allocation with enough CPUs for --workers.
 This command never submits a Slurm job and never writes benchmark result rows.
 """
 import argparse
-import csv
 import importlib.util
 import json
-import math
 import os
 from pathlib import Path
 import subprocess
@@ -16,34 +14,6 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-
-
-def compare(reference, candidate):
-    """Require exact keys/counts/shares and only tiny score-mean differences."""
-    def read(path):
-        with open(path, newline='') as stream:
-            reader = csv.DictReader(stream)
-            columns, rows = reader.fieldnames, {}
-            for row in reader:
-                key = row['business_id'], row['month']
-                if key in rows: raise ValueError(f'Duplicate key: {key}')
-                rows[key] = row
-            return columns, rows
-    columns, expected = read(reference)
-    actual_columns, actual = read(candidate)
-    if columns != actual_columns or expected.keys() != actual.keys():
-        raise ValueError('Output columns or business/month groups differ')
-    for key, row in expected.items():
-        other = actual[key]
-        if int(row['n_reviews']) != int(other['n_reviews']):
-            raise ValueError(f'Review count differs for {key}')
-        for name in ('share_pos', 'share_neu', 'share_neg', 'agreement', 'mean_compound'):
-            a, b = float(row[name]), float(other[name])
-            same = (math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-12)
-                    if name == 'mean_compound' else a == b)
-            if not (math.isfinite(a) and math.isfinite(b) and same):
-                raise ValueError(f'{name} differs for {key}: {a} vs {b}')
-    return len(expected)
 
 
 def main():
@@ -105,8 +75,7 @@ def main():
                         '--output', str(candidate), '--results', str(folder / 'pilot.csv'),
                         '--reference', str(reference)],
                        cwd=ROOT, check=True)
-        groups = compare(reference, candidate)
-        print(f'PASS: real-input prefix matches shared sequential scoring ({groups} groups).')
+        print('PASS: real-input prefix validated by run_dask through src/validation.py.')
     print('Preflight passed. Scaling results still require the shared benchmark jobs.')
     return 0
 

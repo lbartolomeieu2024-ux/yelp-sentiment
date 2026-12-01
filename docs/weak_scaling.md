@@ -106,4 +106,4 @@ job. Every candidate validates its saved output before logging a timing row.
 Tables from new shared-job submissions live in unique job-ID folders under
 `~/scratch/yelp_tables/`; the timing CSV layout is unchanged.
 
-New job measurements are saved under `n<reviews>/timings/job<id>/`; profiling runs use `n<reviews>/profiles/job<id>/`. The comparison writes its table and plot under `summaries/`. Older `n<reviews>/runs.csv` files remain readable; select either old or new runs with `--runs` if both contain the same repetitions.
+New job measurements are saved under `n<reviews>/timings/job<id>/`; profiling runs use `n<reviews>/profiles/<python|syscalls>/job<id>/`. The comparison writes its table and plot under `summaries/`. Older `n<reviews>/runs.csv` files remain readable; select either old or new runs with `--runs` if both contain the same repetitions.

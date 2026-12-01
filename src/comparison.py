@@ -1,5 +1,6 @@
 """Read saved benchmark measurements and summarize their repetitions."""
 import pandas as pd
+from pathlib import Path
 
 TIMES = ["elapsed_s", "compute_s", "merge_s", "table_s", "write_s", "startup_s",
          "idle_s", "read_s", "score_s", "aggregate_s"]
@@ -15,6 +16,25 @@ def load_runs(paths):
     for name in ["config", "node", "cache", "cpus"]:
         runs[name] = runs[name].fillna("") if name in runs else ""
     return runs
+
+
+def latest_submissions(runs):
+    """Keep the newest job folder per configuration, including incomplete jobs.
+
+    Never fill missing repetitions using an older submission. Recorded run dates
+    determine recency; file modification times are a fallback for older CSVs.
+    """
+    runs = runs.copy()
+    runs["job_folder"] = runs["source"].map(lambda value: str(Path(value).parent))
+    dates = pd.to_datetime(runs.get("date", pd.Series(index=runs.index, dtype=str)),
+                           errors="coerce", utc=True)
+    fallback = runs["source"].map(lambda value: Path(value).stat().st_mtime)
+    runs["recorded_at"] = dates.astype("datetime64[ns, UTC]").fillna(
+        pd.to_datetime(fallback, unit="s", utc=True).astype("datetime64[ns, UTC]"))
+    keys = ["version", "config", "workers", "n_reviews", "cache", "node", "cpus"]
+    submissions = runs.groupby(keys + ["job_folder"], dropna=False)["recorded_at"].max().reset_index()
+    latest = submissions.sort_values(["recorded_at", "job_folder"]).drop_duplicates(keys, keep="last")
+    return runs.merge(latest[keys + ["job_folder"]], on=keys + ["job_folder"], how="inner").drop(columns="recorded_at")
 
 
 def summarize_runs(runs, keys, metric="elapsed_s"):
@@ -38,6 +58,8 @@ def summarize_runs(runs, keys, metric="elapsed_s"):
             aggregations[name] = (name, "median")
     if "n_reviews" not in keys:
         aggregations["n_reviews"] = ("n_reviews", "first")
+    if "source" in runs:
+        aggregations["job_folders"] = ("source", lambda s: ";".join(sorted({str(Path(p).parent) for p in s})))
     return runs.groupby(keys, sort=True, dropna=False).agg(**aggregations).reset_index()
 
 

@@ -16,8 +16,9 @@
 # Record five sequential measurements:
 #   REPS=1-5 bash jobs/baseline_sequential.sh
 #
-# Profile once (saves profiles instead of benchmark timing rows):
-#   EXTRA="--profile" bash jobs/baseline_sequential.sh
+# Profile once (choose python or syscalls; no benchmark timing rows):
+#   EXTRA="--profile python" bash jobs/baseline_sequential.sh
+#   EXTRA="--profile syscalls" bash jobs/baseline_sequential.sh
 #
 # Full/sample inputs, output paths and other settings come from run.sbatch.
 # INPUT_JSON, N_REVIEWS, OUT and REFERENCE_TABLE overrides still work.

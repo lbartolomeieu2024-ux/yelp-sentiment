@@ -61,9 +61,26 @@ RUN_ID=${SLURM_ARRAY_JOB_ID:-$SLURM_JOB_ID}
 TABLE_DIR="$TABLE_ROOT/job$RUN_ID"
 NAME="${VERSION}_w${WORKERS}_rep${REP}"
 TIMING_DIR="$OUT/timings/job$RUN_ID"
-PROFILE_DIR="$OUT/profiles/job$RUN_ID/$NAME"
+EXTRA_ARGS=()
+read -r -a EXTRA_ARGS <<< "$EXTRA"
+PROFILE_MODE=""
+for ((i=0; i<${#EXTRA_ARGS[@]}; i++)); do
+    case "${EXTRA_ARGS[$i]}" in
+        --profile)
+            PROFILE_MODE=python
+            case "${EXTRA_ARGS[$((i+1))]:-}" in
+                python|syscalls) PROFILE_MODE=${EXTRA_ARGS[$((i+1))]} ;;
+            esac ;;
+        --profile=*) PROFILE_MODE=${EXTRA_ARGS[$i]#--profile=} ;;
+    esac
+done
+PROFILE_DIR="$OUT/profiles/$PROFILE_MODE/job$RUN_ID/$NAME"
 PARGS=()
-if [[ " $EXTRA " == *" --profile "* ]]; then
+if [ -n "$PROFILE_MODE" ]; then
+    case "$PROFILE_MODE" in
+        python|syscalls) ;;
+        *) echo "ERROR: --profile must be python or syscalls" >&2; exit 1 ;;
+    esac
     mkdir -p "$(dirname "$PROFILE_DIR")"
     RESOURCE_REPORT="${PROFILE_DIR}_time_v.txt"
     PARGS=(--profile-dir "$PROFILE_DIR")
@@ -77,13 +94,18 @@ else
 fi
 mkdir -p "$TABLE_DIR"
 echo "output=$TABLE_DIR/${VERSION}_w${WORKERS}_rep${REP}.csv reference=$REFERENCE_TABLE"
-echo "dataset=$DATASET input=$INPUT n_reviews=${N_REVIEWS:-all} timings=$TIMING_DIR/$NAME.csv profiles=$PROFILE_DIR"
+echo "dataset=$DATASET input=$INPUT n_reviews=${N_REVIEWS:-all} profile=${PROFILE_MODE:-off}"
+if [ -n "$PROFILE_MODE" ]; then
+    echo "profiles=$PROFILE_DIR"
+else
+    echo "timings=$TIMING_DIR/$NAME.csv"
+fi
 echo "job=$SLURM_JOB_ID version=$VERSION rep=$REP workers=$WORKERS cpus=$SLURM_CPUS_PER_TASK node=$(hostname) | load: $(cat /proc/loadavg)"
 /usr/bin/time -v .venv/bin/python "scripts/run_${VERSION}.py" \
     --input "$INPUT" --workers "$WORKERS" ${NARGS[@]+"${NARGS[@]}"} \
     --repetition "$REP" --cache "$CACHE" \
     ${RARGS[@]+"${RARGS[@]}"} \
     --output "$TABLE_DIR/${VERSION}_w${WORKERS}_rep${REP}.csv" \
-    --results "$TIMING_DIR/$NAME.csv" ${PARGS[@]+"${PARGS[@]}"} $EXTRA \
+    --results "$TIMING_DIR/$NAME.csv" ${PARGS[@]+"${PARGS[@]}"} ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} \
     2> "$RESOURCE_REPORT"
 echo "load after: $(cat /proc/loadavg)"

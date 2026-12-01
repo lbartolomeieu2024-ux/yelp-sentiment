@@ -5,13 +5,13 @@ measurements after the jobs finish; it does not rerun scoring or validation.
 
 ```bash
 # Full data
-.venv/bin/python scripts/analysis/compare_runs.py
+.venv/bin/python scripts/analysis/strong_scaling_comparison.py
 
 # Prepared sample
-.venv/bin/python scripts/analysis/compare_runs.py --dir results/final/sample
+.venv/bin/python scripts/analysis/strong_scaling_comparison.py --dir results/final/sample
 
 # Compute time instead of elapsed compute + table + write time
-.venv/bin/python scripts/analysis/compare_runs.py --metric compute_s
+.venv/bin/python scripts/analysis/strong_scaling_comparison.py --metric compute_s
 ```
 
 Results are organized as follows (sample runs use `results/final/sample/`):
@@ -20,10 +20,12 @@ Results are organized as follows (sample runs use `results/final/sample/`):
 results/final/
   timings/job123/dask_w4_rep1.csv
   timings/job123/dask_w4_rep1_time_v.txt
-  profiles/job124/dask_w4_rep1/startup.prof
-  profiles/job124/dask_w4_rep1/compute.prof
-  profiles/job124/dask_w4_rep1_time_v.txt
-  summaries/comparison.csv
+  profiles/python/job124/dask_w4_rep1/startup.prof
+  profiles/python/job124/dask_w4_rep1/compute.prof
+  profiles/python/job124/dask_w4_rep1_time_v.txt
+  profiles/syscalls/job125/dask_w4_rep1/compute.csv
+  summaries/strong_scaling_table.csv
+  summaries/strong_scaling_plot.png
 ```
 
 Sentiment tables used for validation remain under `TABLE_ROOT/job<id>/`, normally
@@ -43,13 +45,21 @@ speedup blank and adds an explanatory status. CPU allocations are reported and
 kept separate within each approach; this does not establish a same-job,
 same-CPU pandas/Polars comparison.
 
+By default, the strong-scaling script selects the latest job folder for each
+configuration using recorded run dates (file modification times are a fallback).
+It never fills incomplete latest submissions with older measurements. Selected
+job folders are included in the CSV. Different input sizes, cache labels and
+nodes receive separate plots.
+Jobs that fail before saving any timing CSV are absent from this selection;
+inspect the Slurm logs rather than assuming an older available result is current.
+
 Select runs that used the same reviews and code revision. Review counts alone
 cannot establish input identity. If you rerun an experiment, select the desired
 job folders explicitly rather than mixing submissions with repeated repetition
 numbers:
 
 ```bash
-.venv/bin/python scripts/analysis/compare_runs.py \
+.venv/bin/python scripts/analysis/strong_scaling_comparison.py \
   --runs 'results/final/timings/job123/*.csv' \
          'results/final/timings/job125/*.csv'
 ```

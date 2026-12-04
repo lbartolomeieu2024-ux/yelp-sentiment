@@ -1,0 +1,23 @@
+	Command being timed: ".venv/bin/python scripts/run_processes.py --input /home/pc28/data/yelp/weak/weak_800000.json --workers 4 --repetition 2 --cache warm --reference /home/pc28/data/yelp/weak/references/sequential_n800000.csv --output /home/pc28/scratch/yelp_tables/job42132/processes_w4_rep2.csv --results results/final/weak/n800000/timings/job42132/processes_w4_rep2.csv"
+	User time (seconds): 246.89
+	System time (seconds): 0.78
+	Percent of CPU this job got: 310%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:19.85
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1013408
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 1
+	Minor (reclaiming a frame) page faults: 399791
+	Voluntary context switches: 1570
+	Involuntary context switches: 375
+	Swaps: 0
+	File system inputs: 477976
+	File system outputs: 75768
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

@@ -1,0 +1,2 @@
+version,workers,n_reviews,repetition,elapsed_s,read_s,score_s,aggregate_s,startup_s,compute_s,merge_s,table_s,write_s,idle_s,config,cpus,cache,node,slurm_job_id,node_load,date
+sequential,1,200000,4,59.985,0.749,58.613,nan,0.045,59.362,0.0,0.275,0.348,nan,timing=elapsed;warmup=synthetic,2,warm,fortran,41069,5.37,2026-12-01T09:05:27

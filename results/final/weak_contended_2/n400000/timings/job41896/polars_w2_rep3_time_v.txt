@@ -1,0 +1,23 @@
+	Command being timed: ".venv/bin/python scripts/run_polars.py --input /home/pc28/data/yelp/weak/weak_400000_parquet --workers 2 --repetition 3 --cache warm --reference /home/pc28/data/yelp/weak/references/sequential_n400000.csv --output /home/pc28/scratch/yelp_tables/job41896/polars_w2_rep3.csv --results results/final/weak/n400000/timings/job41896/polars_w2_rep3.csv"
+	User time (seconds): 170.12
+	System time (seconds): 0.62
+	Percent of CPU this job got: 100%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:50.10
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 696528
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 2
+	Minor (reclaiming a frame) page faults: 331025
+	Voluntary context switches: 68853
+	Involuntary context switches: 377
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 40552
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

@@ -1,0 +1,2 @@
+version,workers,n_reviews,repetition,elapsed_s,read_s,score_s,aggregate_s,startup_s,compute_s,merge_s,table_s,write_s,idle_s,config,cpus,cache,node,slurm_job_id,node_load,date
+processes,16,3200000,1,98.608,nan,nan,nan,0.189,90.194,1.5605,4.188,4.226,nan,timing=elapsed;warmup=synthetic;batch_size=67108864;start_method=fork,32,warm,fortran,41489,17.15,2026-12-02T00:24:04

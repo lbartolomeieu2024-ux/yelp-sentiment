@@ -1,0 +1,13 @@
+{
+  "strong_measurements": 50,
+  "original_measurements": 25,
+  "overnight_measurements": 25,
+  "profiles_exit_zero": 50,
+  "overnight_traceback_headers": 0,
+  "saved_tables_compared_per_series": 5,
+  "matching_groups": 3404085,
+  "cross_series_output_comparison": "Not supplied",
+  "overnight_actual_first_start": "2026-12-05T03:36:13+01:00",
+  "report_section_words": 257,
+  "checks": "Unique repetitions; review counts; resource/configuration agreement; finite nonnegative times; elapsed-stage identity; zero process exits; original validation PASS lines; 25 start-time records."
+}

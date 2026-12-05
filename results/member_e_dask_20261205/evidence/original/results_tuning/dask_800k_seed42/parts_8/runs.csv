@@ -1,0 +1,6 @@
+version,workers,n_reviews,repetition,elapsed_s,read_s,score_s,aggregate_s,startup_s,compute_s,merge_s,table_s,write_s,idle_s,config,cpus,cache,node,slurm_job_id,node_load,date
+dask,4,800000,1,92.633,1.474,350.077,0.0,0.858,89.226,0.2747,1.43,1.977,5.353,batch_rows=4096;memory_limit=3072MiB;threads_per_worker=1;partition=file;merge=driver_in_place;max_in_flight=8,8,warm,fortran,40919,75.12,2026-11-30T18:27:35
+dask,4,800000,2,92.426,1.271,351.071,0.0,0.736,89.235,0.2852,1.365,1.826,4.596,batch_rows=4096;memory_limit=3072MiB;threads_per_worker=1;partition=file;merge=driver_in_place;max_in_flight=8,8,warm,fortran,40921,73.33,2026-11-30T18:29:34
+dask,4,800000,3,83.07,1.084,313.995,0.0,0.707,79.911,0.2824,1.388,1.772,4.563,batch_rows=4096;memory_limit=3072MiB;threads_per_worker=1;partition=file;merge=driver_in_place;max_in_flight=8,8,warm,fortran,40925,19.29,2026-11-30T18:31:25
+dask,4,800000,4,84.422,1.194,316.488,0.0,0.703,81.315,0.2775,1.356,1.751,7.58,batch_rows=4096;memory_limit=3072MiB;threads_per_worker=1;partition=file;merge=driver_in_place;max_in_flight=8,8,warm,fortran,40930,10.91,2026-11-30T18:32:56
+dask,4,800000,5,83.553,1.151,316.637,0.0,0.704,80.41,0.2686,1.358,1.785,3.853,batch_rows=4096;memory_limit=3072MiB;threads_per_worker=1;partition=file;merge=driver_in_place;max_in_flight=8,8,warm,fortran,40914,9.35,2026-11-30T18:34:25

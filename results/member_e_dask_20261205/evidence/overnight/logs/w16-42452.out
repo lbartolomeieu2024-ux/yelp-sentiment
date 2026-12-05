@@ -1,0 +1,26 @@
+Starting workers=16 repetition=1 at 2026-12-05T07:26:15+01:00
+job=42452 version=dask rep=1 workers=16 cpus=32 node=fortran | load: 5.17 12.89 31.02 3/5261 2764640
+Dask: 80 parts, 16 workers, threads_per_worker=1, batch_rows=4096
+dask | 6990280 reviews | workers 16 | startup 0.86s | compute 204.829s | table 9.351s | write 9.522s | total 223.701s | merge 5.428s | idle 288.5s | node load 10.84
+load after: 10.84 13.91 27.65 4/5264 2765675
+Starting workers=16 repetition=2 at 2026-12-05T07:30:01+01:00
+job=42452 version=dask rep=2 workers=16 cpus=32 node=fortran | load: 10.84 13.91 27.65 4/5263 2765681
+Dask: 80 parts, 16 workers, threads_per_worker=1, batch_rows=4096
+dask | 6990280 reviews | workers 16 | startup 0.90s | compute 195.298s | table 9.149s | write 9.310s | total 213.757s | merge 5.643s | idle 225.8s | node load 12.01
+load after: 12.01 14.67 25.21 4/5254 2766645
+Starting workers=16 repetition=3 at 2026-12-05T07:33:38+01:00
+job=42452 version=dask rep=3 workers=16 cpus=32 node=fortran | load: 12.01 14.67 25.21 4/5253 2766651
+Dask: 80 parts, 16 workers, threads_per_worker=1, batch_rows=4096
+dask | 6990280 reviews | workers 16 | startup 0.87s | compute 200.831s | table 9.143s | write 9.257s | total 219.231s | merge 5.710s | idle 227.9s | node load 11.97
+load after: 11.33 14.83 23.11 5/5243 2767674
+Starting workers=16 repetition=4 at 2026-12-05T07:37:20+01:00
+job=42452 version=dask rep=4 workers=16 cpus=32 node=fortran | load: 11.33 14.83 23.11 3/5242 2767680
+Dask: 80 parts, 16 workers, threads_per_worker=1, batch_rows=4096
+dask | 6990280 reviews | workers 16 | startup 0.87s | compute 199.332s | table 9.193s | write 9.259s | total 217.783s | merge 5.752s | idle 248.9s | node load 11.26
+load after: 11.26 14.88 21.49 4/5247 2768668
+Starting workers=16 repetition=5 at 2026-12-05T07:41:00+01:00
+job=42452 version=dask rep=5 workers=16 cpus=32 node=fortran | load: 11.26 14.88 21.49 4/5246 2768674
+Dask: 80 parts, 16 workers, threads_per_worker=1, batch_rows=4096
+dask | 6990280 reviews | workers 16 | startup 0.88s | compute 202.723s | table 9.193s | write 9.596s | total 221.512s | merge 6.091s | idle 249.2s | node load 11.89
+load after: 11.18 14.88 20.18 6/5255 2769713
+PASS: five fresh timing rows checked.

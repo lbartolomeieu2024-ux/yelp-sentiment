@@ -1,0 +1,33 @@
+{
+  "owner": "Salim Cherraj",
+  "member": "E",
+  "status_date": "2026-12-05",
+  "threads_per_worker": 1,
+  "processes": true,
+  "batch_rows": 4096,
+  "max_in_flight": "2 * workers",
+  "memory_limit": "3072MiB per worker",
+  "strong_input": "/home/pc36/data/yelp/parquet_64",
+  "reviews": 6990280,
+  "files": 80,
+  "worker_counts": [
+    2,
+    4,
+    8,
+    16,
+    32
+  ],
+  "repetitions_per_series": 5,
+  "original_measurements": 25,
+  "overnight_measurements": 25,
+  "overnight_actual_first_start": "2026-12-05T03:36:13+01:00",
+  "overnight_validation_job": 42454,
+  "PARTS_PER_WORKER": 4,
+  "EXTRA_dask": "--batch-rows 4096",
+  "weak_reviews_per_worker": 200000,
+  "pending_in_this_analysis": [
+    "Group weak-scaling results",
+    "Same-input group sequential baseline",
+    "Final report and GitHub integration"
+  ]
+}

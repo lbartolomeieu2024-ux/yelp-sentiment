@@ -1,0 +1,43 @@
+Submitted batch job 41564
+Submitted batch job 41727
+Submitted batch job 41867
+Submitted batch job 41964
+Submitted batch job 42413
+sbatch: error: QOSMaxSubmitJobPerUserLimit
+sbatch: error: Batch job submission failed: Job violates accounting/QOS policy (job submit limit, user's size and/or time limits)
+sbatch: error: QOSMaxSubmitJobPerUserLimit
+sbatch: error: Batch job submission failed: Job violates accounting/QOS policy (job submit limit, user's size and/or time limits)
+sbatch: error: QOSMaxSubmitJobPerUserLimit
+sbatch: error: Batch job submission failed: Job violates accounting/QOS policy (job submit limit, user's size and/or time limits)
+sbatch: error: QOSMaxSubmitJobPerUserLimit
+sbatch: error: Batch job submission failed: Job violates accounting/QOS policy (job submit limit, user's size and/or time limits)
+Submitted batch job 42417
+Submitted batch job 42418
+sample-baseline: Submitted batch job 42419
+profile-python: Submitted batch job 42420
+profile-python-spawn: Submitted batch job 42421
+profile-syscalls: Submitted batch job 42422
+chain2: Submitted batch job 42426
+night-chain: Submitted batch job 42445
+Sat Dec  5 03:00:13 CET 2026 night chain started on haskell
+Sat Dec  5 03:00:13 CET 2026 night sequential w1: Submitted batch job 42614
+Sat Dec  5 06:46:19 CET 2026 night job 42614: tasks not COMPLETED=0, logs with VALIDATION PASS=5
+Sat Dec  5 06:46:19 CET 2026 night processes w1: Submitted batch job 42662
+Sat Dec  5 09:50:25 CET 2026 night job 42662: tasks not COMPLETED=0, logs with VALIDATION PASS=5
+Sat Dec  5 09:50:25 CET 2026 night processes w2: Submitted batch job 42718
+Sat Dec  5 11:31:28 CET 2026 night job 42718: tasks not COMPLETED=0, logs with VALIDATION PASS=5
+Sat Dec  5 11:31:28 CET 2026 night processes w4: Submitted batch job 42753
+Sat Dec  5 12:24:30 CET 2026 night job 42753: tasks not COMPLETED=0, logs with VALIDATION PASS=5
+Sat Dec  5 12:24:30 CET 2026 night processes w8: Submitted batch job 42767
+Sat Dec  5 12:54:31 CET 2026 night job 42767: tasks not COMPLETED=0, logs with VALIDATION PASS=5
+Sat Dec  5 12:54:31 CET 2026 night processes w16: Submitted batch job 42790
+Sat Dec  5 13:12:31 CET 2026 night job 42790: tasks not COMPLETED=0, logs with VALIDATION PASS=5
+Sat Dec  5 13:12:31 CET 2026 night processes w32: Submitted batch job 42812
+Sat Dec  5 13:12:31 CET 2026 night chain done: seq w1 w2 w4 w8 w16 w32 = 42614 42662 42718 42753 42767 42790 42812; finalize: Submitted batch job 42813
+Sat Dec  5 13:48:18 CET 2026 finalize: job 42614: tasks=5 not_completed=0 validation_pass=5
+Sat Dec  5 13:48:18 CET 2026 finalize: job 42662: tasks=5 not_completed=0 validation_pass=5
+Sat Dec  5 13:48:18 CET 2026 finalize: job 42718: tasks=5 not_completed=0 validation_pass=5
+Sat Dec  5 13:48:18 CET 2026 finalize: job 42753: tasks=5 not_completed=0 validation_pass=5
+Sat Dec  5 13:48:18 CET 2026 finalize: job 42767: tasks=5 not_completed=0 validation_pass=5
+Sat Dec  5 13:48:18 CET 2026 finalize: job 42790: tasks=5 not_completed=0 validation_pass=5
+Sat Dec  5 13:48:18 CET 2026 finalize: job 42812: tasks=5 not_completed=0 validation_pass=5

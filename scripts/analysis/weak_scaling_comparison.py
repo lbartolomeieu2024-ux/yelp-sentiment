@@ -123,10 +123,10 @@ def weak_table(runs, n_per_worker, metric="elapsed_s", sequential="sequential", 
     table["score_us_per_review"] = (1e6 * table["score_s"] / table["n_reviews"]).where(measured)
 
     # The second is the share of the worker time that was idle. It is reported
-    # only where the version measured the work of its workers.
-    busy = table[["read_s", "score_s", "aggregate_s"]].fillna(0).sum(axis=1)
+    # wherever idle_s was measured (the workers' busy time is internal to the
+    # runner and not a CSV column, so idle_s itself is the evidence).
     available = table["workers"] * table["compute_s"]
-    table["idle_share"] = (table["idle_s"] / available).where((busy > 0) & (available > 0))
+    table["idle_share"] = (table["idle_s"] / available).where(table["idle_s"].notna() & (available > 0))
 
     table = table.sort_values(["version", "config", "p"]).reset_index(drop=True)
     return table[COLUMNS], skipped

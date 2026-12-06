@@ -77,7 +77,7 @@ def score_range(path, start, end, profile_dir=None):
 
     It must be a top-level function so that the pool can send it to the workers.
     Besides the partial table it returns the review count and the busy time of
-    the batch (score_s). Reading and scoring overlap across workers, so these
+    the batch (worker_busy_s). Reading and scoring overlap across workers, so these
     busy times are NOT elapsed time: summed, they give the worker-seconds spent
     working, and report() turns them into idle_s = workers x compute - busy.
     """

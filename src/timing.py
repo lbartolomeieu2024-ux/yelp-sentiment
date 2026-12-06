@@ -81,11 +81,11 @@ def profile_stage(profiles, name):
 def profiled_batch(work, records, profile_dir=None):
     """Stream and count worker records; profile reading/scoring only on request.
 
-    Besides the count, it returns score_s: the wall-clock time this worker was
-    busy with the batch. Reading is interleaved with scoring inside the batch
-    (about 1% of it, docs/profiling_sample.md), so the two go into one number.
-    Summed over the batches by add_times, it is what report() needs to compute
-    the idle time of the workers: idle = workers x compute - busy.
+    Besides the count, it returns worker_busy_s: elapsed time inside this batch,
+    including reading, scoring, aggregation and any waiting inside the task.
+    add_times sums this internal measurement across batches so report() can
+    compute idle worker-seconds without changing the elapsed stage columns.
+    This measures task occupancy, not CPU execution time.
     """
     profiles = None
     if profile_dir is not None:
@@ -118,7 +118,7 @@ def profiled_batch(work, records, profile_dir=None):
     busy_s = time.perf_counter() - busy_t0
     if profiles:
         profiles.save_worker()
-    return result, {"n_reviews": count, "score_s": busy_s}
+    return result, {"n_reviews": count, "worker_busy_s": busy_s}
 
 
 class Timer:

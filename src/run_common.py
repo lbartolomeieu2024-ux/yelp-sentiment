@@ -5,6 +5,7 @@ in the measurements come from the technique and not from the scaffolding.
 """
 import argparse
 import csv
+import math
 import os
 import platform
 from datetime import datetime
@@ -139,12 +140,13 @@ def write_table(rows, path):
 def report(args, version, timer, stats, import_s, config=""):
     """Print the summary of one run and append one row to the results CSV.
 
-    stats must contain n_reviews. For parallel runners, read_s/score_s/aggregate_s
-    are worker busy times summed over the workers (profiled_batch); for the
-    sequential runner they are elapsed stages. idle_s is computed here as
-    workers x compute_s - (read_s + score_s + aggregate_s): the worker-seconds
-    of the compute stage that no worker spent working. A runner whose workers
-    cannot be measured this way (Polars threads) passes idle_s in stats itself.
+    stats must contain n_reviews. Available read_s/score_s/aggregate_s values
+    remain elapsed stages; overlapping parallel subdivisions remain NaN.
+    Parallel workers return an internal worker_busy_s sum, used only to compute
+    idle_s = workers x compute_s - worker_busy_s. These are worker-seconds
+    outside task bodies, not CPU inactivity: waiting inside tasks counts as busy.
+    worker_busy_s is not written to the CSV. An explicit idle_s takes precedence;
+    without either measurement, idle_s remains NaN (including sequential runs).
     import_s is the time spent on imports. config is a short text with the
     options that only this version has (for example "batch=64MiB").
     """
@@ -159,8 +161,10 @@ def report(args, version, timer, stats, import_s, config=""):
     if "idle_s" in stats:                      # the runner measured (or refused) it itself
         idle_s = stats["idle_s"]
     else:
-        busy = sum(v for v in (read_s, score_s, aggregate_s) if v == v)  # NaN-safe sum
-        idle_s = max(0.0, args.workers * compute - busy) if busy > 0 else float("nan")
+        busy = stats.get("worker_busy_s")
+        idle_s = (max(0.0, args.workers * compute - busy)
+                  if busy is not None and math.isfinite(busy) and busy >= 0
+                  else float("nan"))
     load = node_load()
     config = "timing=elapsed;warmup=synthetic" + (f";{config}" if config else "")
 

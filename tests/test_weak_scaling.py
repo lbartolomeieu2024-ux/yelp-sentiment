@@ -150,8 +150,9 @@ def test_idle_share_and_score_per_review(tmp_path):
     one = table.loc[("processes", 1, 1 * N)]
     assert two["score_us_per_review"] > one["score_us_per_review"]
 
-    # The zeros of dask mean "not measured" here, so no value is reported.
-    assert pd.isna(table.loc[("dask", 1, 1 * N), "idle_share"])
+    # Idle is explicitly measured even when stage subdivisions are unavailable.
+    # Worker busy time is internal, so zero stage fields cannot hide idle_s.
+    assert table.loc[("dask", 1, 1 * N), "idle_share"] == pytest.approx(1.0)
     assert pd.isna(table.loc[("dask", 1, 1 * N), "score_us_per_review"])
 
 

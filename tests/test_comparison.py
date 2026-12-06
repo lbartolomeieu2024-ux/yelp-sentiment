@@ -92,3 +92,44 @@ def test_plot_keeps_different_input_sizes_separate(tmp_path):
     paths = compare_runs.plot_comparison(table, tmp_path / "plot.png")
     assert len(paths) == 2
     assert all(path.stat().st_size > 10000 for path in paths)
+
+
+def test_combined_comparison_excludes_archived_and_supporting_copies(tmp_path):
+    pytest.importorskip("matplotlib")
+    from scripts.analysis import strong_scaling_all as combined
+
+    runs = measurements(tmp_path)
+    runs = runs[runs.version == "dask"].assign(n_reviews=combined.FULL, slurm_job_id=100)
+    active = tmp_path / "dask" / "timings" / "job100"
+    active.mkdir(parents=True)
+    runs.to_csv(active / "runs.csv", index=False)
+    for location in ("dask/old", "dask/extra/handover", "dask/reports", "dask/sample",
+                     "weak/n6990280", "dask/profiles/python", "processes/daytime_runs"):
+        archived = tmp_path / location / "timings" / "job999"
+        archived.mkdir(parents=True)
+        runs.assign(elapsed_s=999, slurm_job_id=999).to_csv(archived / "runs.csv", index=False)
+
+    selected = combined.latest_job(combined.load(str(tmp_path), []))
+    assert len(selected) == 5
+    assert set(selected["jobkey"]) == {100}
+    assert selected["elapsed_s"].tolist() == runs["elapsed_s"].tolist()
+
+
+def test_combined_comparison_reads_multirow_dask_and_single_row_polars_files(tmp_path):
+    pytest.importorskip("matplotlib")
+    from scripts.analysis import strong_scaling_all as combined
+
+    runs = measurements(tmp_path).assign(n_reviews=combined.FULL, slurm_job_id=100)
+    dask = tmp_path / "dask" / "timings" / "job100"
+    polars = tmp_path / "polars" / "timings" / "job200"
+    dask.mkdir(parents=True)
+    polars.mkdir(parents=True)
+    candidates = runs[runs.version == "dask"]
+    candidates.to_csv(dask / "runs.csv", index=False)
+    for rep in range(1, 6):
+        candidates[candidates.repetition == rep].assign(version="polars", slurm_job_id=200).to_csv(
+            polars / f"polars_w4_rep{rep}.csv", index=False)
+
+    loaded = combined.load(str(tmp_path), [])
+    assert loaded.groupby("version").size().to_dict() == {"dask": 5, "polars": 5}
+    assert loaded.groupby("version")["elapsed_s"].median().to_dict() == {"dask": 50, "polars": 50}

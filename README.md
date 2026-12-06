@@ -6,8 +6,10 @@ for each business and month. Sequential, process-pool, Dask and Polars runners
 use the same arguments, timing structure and output validation.
 
 The shared runners, validation, profiling and comparison workflows are implemented.
-Final cluster measurements still need to be run and reviewed; example or historical
-results are not evidence of the final performance.
+Saved cluster measurements are organised by approach under `results/final/`:
+`processes/`, `dask/`, `polars/`, and the shared `weak/` experiment. See the
+[results index](results/final/README.md) for selected jobs, pending reruns and
+the common folder layout. Extra handover material is retained in `extra/`.
 
 ## Setup and inputs
 
@@ -60,15 +62,17 @@ and before submission. Never use a sample reference to validate full data.
 To submit only one method or a smaller worker range:
 
 ```bash
-VERSIONS=polars WORKER_LIST="1 2 4" bash jobs/submit_all.sh
+OUT=results/final/polars VERSIONS=polars WORKER_LIST="1 2 4" bash jobs/submit_all.sh
 ```
 
 After the jobs finish, build the comparison table and runtime/speedup plots:
 
 ```bash
-python scripts/analysis/strong_scaling_comparison.py
+python scripts/analysis/strong_scaling_all.py
+# For one approach and its saved sequential baseline:
+python scripts/analysis/strong_scaling_comparison.py --dir results/final/polars
 # For sample results instead:
-python scripts/analysis/strong_scaling_comparison.py --dir results/final/sample
+python scripts/analysis/strong_scaling_comparison.py --dir results/final/polars/sample
 ```
 
 Strong scaling keeps the reviews fixed and increases workers. The analysis reads

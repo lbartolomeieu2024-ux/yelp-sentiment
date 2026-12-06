@@ -3,12 +3,23 @@
 Each shared job saves one measurement per repetition. The analysis reads those
 measurements after the jobs finish; it does not rerun scoring or validation.
 
+Committed results now use approach folders: `results/final/processes/`, `dask/`
+and `polars/`; weak-scaling results remain under `results/final/weak/`.
+See [the results index](../results/final/README.md) for current campaigns.
+The layout below is relative to an approach folder when `OUT` is set there.
+For example, use `--dir results/final/polars` with the regular comparator.
+`strong_scaling_all.py` scans active approach folders together and excludes
+`old/`, `extra/`, sample, profile and weak-scaling directories. Dask's five-row
+`timings/job<id>/runs.csv` files are read directly, without also loading the
+preserved original handover package. Existing summaries are retained snapshots.
+The combined strong-scaling outputs are saved in `results/final/strong_scaling/`.
+
 ```bash
-# Full data
-.venv/bin/python scripts/analysis/strong_scaling_comparison.py
+# Full data for one approach and its baseline
+.venv/bin/python scripts/analysis/strong_scaling_comparison.py --dir results/final/polars
 
 # Prepared sample
-.venv/bin/python scripts/analysis/strong_scaling_comparison.py --dir results/final/sample
+.venv/bin/python scripts/analysis/strong_scaling_comparison.py --dir results/final/polars/sample
 
 # Compute time instead of elapsed compute + table + write time
 .venv/bin/python scripts/analysis/strong_scaling_comparison.py --metric compute_s

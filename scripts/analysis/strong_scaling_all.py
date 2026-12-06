@@ -2,15 +2,14 @@
 
 Run from the repository root:
   python scripts/analysis/strong_scaling_all.py
-  python scripts/analysis/strong_scaling_all.py --out results/final/summaries
+  python scripts/analysis/strong_scaling_all.py --out results/final/strong_scaling
 
 It never reruns anything: it only reads the timing CSVs already saved.
 
 What it does
   1. Reads every timing row of the full dataset (6,990,280 reviews) from
-     results/final/**/timings/job*/*.csv, plus any extra files given with --extra
-     (by default the overnight Dask series of Member E).
-     Skipped on purpose: daytime_runs/, sample/ and weak/ folders.
+     results/final/<approach>/timings/job*/*.csv, plus any files given with --extra.
+     Skipped on purpose: old/, extra/, reports/, sample/, weak/ and profiles/ folders.
   2. Keeps, for each (version, workers), the LATEST Slurm job, so a newer
      rerun replaces an older one. Runs with fewer than --reps repetitions are flagged.
   3. Takes T(1) from the sequential version (median of its repetitions) and computes,
@@ -21,7 +20,7 @@ What it does
      and the Amdahl ceiling  S_max(n) = 1 / (s + (1 - s)/n)  with s taken from the
      sequential run itself: s = (to_table + write) / T(1), the part no worker can split.
   4. Writes strong_scaling_all_table.csv, strong_scaling_all_overheads.csv and
-     strong_scaling_all.png. A version without results (e.g. Polars today) appears
+     strong_scaling_all.png. A version without results appears
      as "pending" and fills in by itself the next time the script runs.
 """
 import argparse
@@ -42,8 +41,8 @@ STYLE = {                                             # fixed colour + marker pe
     "dask": ("#f47230", "s", "Dask"),
     "polars": ("#00b894", "^", "Polars"),
 }
-SKIP = ("daytime_runs", "/sample/", "/weak/", "/profiles/")
-DEFAULT_EXTRA = ["results/member_e_dask_20261205/Dask_Overnight_25_Runs.csv"]
+SKIP = ("/old/", "/extra/", "/reports/", "/daytime_runs/", "/sample/", "/weak/", "/profiles/")
+DEFAULT_EXTRA = []
 
 
 def load(root, extra):
@@ -58,7 +57,7 @@ def load(root, extra):
         except Exception:
             continue
         if {"version", "workers", "n_reviews", "elapsed_s"} <= set(df.columns):
-            df["source"] = f
+            df["source"] = Path(f).as_posix()
             frames.append(df)
     if not frames:
         raise SystemExit("No timing CSVs found. Run from the repository root.")
@@ -164,7 +163,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", default="results/final")
     ap.add_argument("--extra", nargs="*", default=DEFAULT_EXTRA, help="extra CSV files or globs")
-    ap.add_argument("--out", default="results/final/summaries")
+    ap.add_argument("--out", default="results/final/strong_scaling")
     ap.add_argument("--reps", type=int, default=5)
     a = ap.parse_args()
 

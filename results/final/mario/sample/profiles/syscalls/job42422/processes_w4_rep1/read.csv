@@ -1,7 +1,0 @@
-syscall,calls,errors,traced_s
-read,8,0,0.000905275
-openat,1,0,0.000073910
-close,1,0,0.000011921
-lseek,2,0,0.000005007
-fstat,1,0,0.000003099
-ioctl,1,1,0.000003099

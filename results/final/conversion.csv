@@ -1,2 +1,0 @@
-version,workers,n_reviews,repetition,elapsed_s,read_s,score_s,aggregate_s,startup_s,compute_s,merge_s,table_s,write_s,idle_s,config,cpus,cache,node,slurm_job_id,node_load,date
-to_parquet,1,6990280,1,46.573,11.433,,,,,,,22.7,,chunk_mb=64; parts=80,4,,fortran,38075,,2026-11-25

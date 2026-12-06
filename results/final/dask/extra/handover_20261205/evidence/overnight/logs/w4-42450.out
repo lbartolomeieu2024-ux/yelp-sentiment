@@ -1,0 +1,26 @@
+Starting workers=4 repetition=1 at 2026-12-05T05:42:14+01:00
+job=42450 version=dask rep=1 workers=4 cpus=8 node=fortran | load: 52.93 59.52 59.21 45/5345 2728632
+Dask: 80 parts, 4 workers, threads_per_worker=1, batch_rows=4096
+dask | 6990280 reviews | workers 4 | startup 1.04s | compute 758.218s | table 15.973s | write 10.452s | total 784.643s | merge 6.996s | idle 76.3s | node load 64.27
+load after: 64.17 59.78 57.29 64/5355 2731794
+Starting workers=4 repetition=2 at 2026-12-05T05:55:23+01:00
+job=42450 version=dask rep=2 workers=4 cpus=8 node=fortran | load: 64.17 59.78 57.29 64/5356 2731802
+Dask: 80 parts, 4 workers, threads_per_worker=1, batch_rows=4096
+dask | 6990280 reviews | workers 4 | startup 0.91s | compute 789.023s | table 16.065s | write 10.474s | total 815.563s | merge 8.370s | idle 45.7s | node load 64.53
+load after: 64.48 64.09 61.62 64/5371 2735065
+Starting workers=4 repetition=3 at 2026-12-05T06:09:03+01:00
+job=42450 version=dask rep=3 workers=4 cpus=8 node=fortran | load: 64.48 64.09 61.62 63/5370 2735071
+Dask: 80 parts, 4 workers, threads_per_worker=1, batch_rows=4096
+dask | 6990280 reviews | workers 4 | startup 1.01s | compute 793.656s | table 9.589s | write 9.521s | total 812.766s | merge 7.502s | idle 84.3s | node load 37.67
+load after: 37.21 49.40 56.71 34/5323 2737965
+Starting workers=4 repetition=4 at 2026-12-05T06:22:38+01:00
+job=42450 version=dask rep=4 workers=4 cpus=8 node=fortran | load: 37.21 49.40 56.71 33/5322 2737971
+Dask: 80 parts, 4 workers, threads_per_worker=1, batch_rows=4096
+dask | 6990280 reviews | workers 4 | startup 0.88s | compute 790.418s | table 16.018s | write 10.369s | total 816.804s | merge 7.133s | idle 97.7s | node load 58.02
+load after: 58.42 56.62 56.44 64/5376 2741264
+Starting workers=4 repetition=5 at 2026-12-05T06:36:19+01:00
+job=42450 version=dask rep=5 workers=4 cpus=8 node=fortran | load: 58.42 56.62 56.44 64/5375 2741270
+Dask: 80 parts, 4 workers, threads_per_worker=1, batch_rows=4096
+dask | 6990280 reviews | workers 4 | startup 0.91s | compute 829.477s | table 12.847s | write 10.144s | total 852.468s | merge 8.686s | idle 82.2s | node load 54.15
+load after: 54.15 65.89 65.02 51/5367 2756033
+PASS: five fresh timing rows checked.

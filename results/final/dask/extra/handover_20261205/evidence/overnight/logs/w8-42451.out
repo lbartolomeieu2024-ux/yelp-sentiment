@@ -1,0 +1,26 @@
+Starting workers=8 repetition=1 at 2026-12-05T06:50:44+01:00
+job=42451 version=dask rep=1 workers=8 cpus=16 node=fortran | load: 53.51 65.37 64.86 50/5365 2756113
+Dask: 80 parts, 8 workers, threads_per_worker=1, batch_rows=4096
+dask | 6990280 reviews | workers 8 | startup 0.87s | compute 404.884s | table 15.559s | write 10.899s | total 431.341s | merge 7.657s | idle 142.0s | node load 56.76
+load after: 56.06 62.34 63.71 48/5366 2757871
+Starting workers=8 repetition=2 at 2026-12-05T06:58:00+01:00
+job=42451 version=dask rep=2 workers=8 cpus=16 node=fortran | load: 56.06 62.34 63.71 47/5365 2757877
+Dask: 80 parts, 8 workers, threads_per_worker=1, batch_rows=4096
+dask | 6990280 reviews | workers 8 | startup 0.91s | compute 406.691s | table 12.312s | write 9.635s | total 428.638s | merge 7.256s | idle 125.5s | node load 46.75
+load after: 46.75 52.90 58.87 44/5323 2759627
+Starting workers=8 repetition=3 at 2026-12-05T07:05:11+01:00
+job=42451 version=dask rep=3 workers=8 cpus=16 node=fortran | load: 46.75 52.90 58.87 43/5322 2759633
+Dask: 80 parts, 8 workers, threads_per_worker=1, batch_rows=4096
+dask | 6990280 reviews | workers 8 | startup 0.83s | compute 405.360s | table 13.142s | write 10.090s | total 428.592s | merge 6.819s | idle 161.6s | node load 45.36
+load after: 44.93 49.32 55.10 41/5328 2761267
+Starting workers=8 repetition=4 at 2026-12-05T07:12:23+01:00
+job=42451 version=dask rep=4 workers=8 cpus=16 node=fortran | load: 44.93 49.32 55.10 41/5327 2761273
+Dask: 80 parts, 8 workers, threads_per_worker=1, batch_rows=4096
+dask | 6990280 reviews | workers 8 | startup 0.78s | compute 392.117s | table 8.880s | write 9.339s | total 410.337s | merge 6.492s | idle 158.2s | node load 8.09
+load after: 8.09 27.16 43.74 5/5254 2762826
+Starting workers=8 repetition=5 at 2026-12-05T07:19:17+01:00
+job=42451 version=dask rep=5 workers=8 cpus=16 node=fortran | load: 8.09 27.16 43.74 4/5253 2762832
+Dask: 80 parts, 8 workers, threads_per_worker=1, batch_rows=4096
+dask | 6990280 reviews | workers 8 | startup 0.77s | compute 377.759s | table 8.924s | write 9.379s | total 396.062s | merge 5.713s | idle 178.5s | node load 6.43
+load after: 6.43 13.64 31.65 4/5259 2764540
+PASS: five fresh timing rows checked.

@@ -9,6 +9,9 @@ __pycache__/
 .venv/
 .pytest_cache/
 slurm-*.out
+!results/final/**/slurm_logs/slurm-*.out
+# Preserve the supplied Dask handover metadata after moving the package.
+!results/final/dask/extra/handover_20261205/*.json
 *.log
 .ipynb_checkpoints/
 

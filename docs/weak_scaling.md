@@ -107,3 +107,9 @@ Tables from new shared-job submissions live in unique job-ID folders under
 `~/scratch/yelp_tables/`; the timing CSV layout is unchanged.
 
 New job measurements are saved under `n<reviews>/timings/job<id>/`; profiling runs use `n<reviews>/profiles/<python|syscalls>/job<id>/`. The comparison writes its table and plot under `summaries/`. Older `n<reviews>/runs.csv` files remain readable; select either old or new runs with `--runs` if both contain the same repetitions.
+
+The earlier `weak_contended/` and `weak_contended_2/` campaigns are preserved at
+`results/final/weak/old/contended/` and `results/final/weak/old/contended_2/`.
+The default comparison reads the direct `n<reviews>/` folders and excludes these
+archives. Supporting material outside the shared layout belongs in `extra/`.
+See [the weak results index](../results/final/weak/README.md).

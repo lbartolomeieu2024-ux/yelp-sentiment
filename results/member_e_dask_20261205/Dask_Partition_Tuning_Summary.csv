@@ -1,4 +1,0 @@
-files,files_per_worker,workers,reviews,seed,repetitions,median_s,min_s,max_s
-8,2,4,800000,42,5,84.422,83.07,92.633
-16,4,4,800000,42,5,84.11,83.784,84.932
-32,8,4,800000,42,5,106.967,83.927,111.297

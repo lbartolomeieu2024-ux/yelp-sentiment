@@ -139,8 +139,12 @@ def write_table(rows, path):
 def report(args, version, timer, stats, import_s, config=""):
     """Print the summary of one run and append one row to the results CSV.
 
-    stats must contain n_reviews. Available stage breakdowns are elapsed time;
-    overlapping parallel read/score stages and idle time remain unmeasured (NaN).
+    stats must contain n_reviews. For parallel runners, read_s/score_s/aggregate_s
+    are worker busy times summed over the workers (profiled_batch); for the
+    sequential runner they are elapsed stages. idle_s is computed here as
+    workers x compute_s - (read_s + score_s + aggregate_s): the worker-seconds
+    of the compute stage that no worker spent working. A runner whose workers
+    cannot be measured this way (Polars threads) passes idle_s in stats itself.
     import_s is the time spent on imports. config is a short text with the
     options that only this version has (for example "batch=64MiB").
     """
@@ -152,7 +156,11 @@ def report(args, version, timer, stats, import_s, config=""):
     score_s = stats.get("score_s", float("nan"))
     aggregate_s = stats.get("aggregate_s", float("nan"))
     merge_s = stats.get("merge_s", 0.0)
-    idle_s = float("nan")
+    if "idle_s" in stats:                      # the runner measured (or refused) it itself
+        idle_s = stats["idle_s"]
+    else:
+        busy = sum(v for v in (read_s, score_s, aggregate_s) if v == v)  # NaN-safe sum
+        idle_s = max(0.0, args.workers * compute - busy) if busy > 0 else float("nan")
     load = node_load()
     config = "timing=elapsed;warmup=synthetic" + (f";{config}" if config else "")
 

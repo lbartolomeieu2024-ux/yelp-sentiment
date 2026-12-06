@@ -1,0 +1,49 @@
+output=/home/pc85/scratch/yelp_tables/job42442/sequential_w1_rep4.csv reference=/home/pc85/scratch/yelp_tables/job42442/sequential_w1_rep1.csv
+dataset=full input=/home/pc36/data/yelp/yelp_academic_dataset_review.json n_reviews=all profile=off
+timings=results/final/gui/timings/job42442/sequential_w1_rep4.csv
+job=42442 version=sequential rep=4 workers=1 cpus=2 node=fortran | load: 4.64 4.39 4.64 3/5377 1880809
+VALIDATION PASS: /home/pc85/scratch/yelp_tables/job42442/sequential_w1_rep4.csv matches /home/pc85/scratch/yelp_tables/job42442/sequential_w1_rep1.csv (3404085 business/month groups)
+sequential | 6990280 reviews | workers 1 | startup 0.04s | compute 2078.502s | table 7.603s | write 7.155s | total 2093.259s | merge 0.000s | idle nans | node load 3.66
+load after: 3.66 4.01 4.14 3/5313 1888462
+output=/home/pc85/scratch/yelp_tables/job42442/polars_w1_rep4.csv reference=/home/pc85/scratch/yelp_tables/job42442/sequential_w1_rep1.csv
+dataset=full input=/home/pc36/data/yelp/parquet_64 n_reviews=all profile=off
+timings=results/final/gui/timings/job42442/polars_w1_rep4.csv
+job=42442 version=polars rep=4 workers=1 cpus=2 node=fortran | load: 3.66 4.01 4.14 4/5314 1888499
+VALIDATION PASS: /home/pc85/scratch/yelp_tables/job42442/polars_w1_rep4.csv matches /home/pc85/scratch/yelp_tables/job42442/sequential_w1_rep1.csv (3404085 business/month groups)
+polars | 6990280 reviews | workers 1 | startup 0.14s | compute 2019.323s | table 7.485s | write 7.214s | total 2034.022s | merge 0.000s | idle nans | node load 4.79
+load after: 4.79 4.66 4.46 3/5290 1898398
+output=/home/pc85/scratch/yelp_tables/job42442/polars_w2_rep4.csv reference=/home/pc85/scratch/yelp_tables/job42442/sequential_w1_rep1.csv
+dataset=full input=/home/pc36/data/yelp/parquet_64 n_reviews=all profile=off
+timings=results/final/gui/timings/job42442/polars_w2_rep4.csv
+job=42442 version=polars rep=4 workers=2 cpus=4 node=fortran | load: 4.79 4.66 4.46 3/5291 1898437
+VALIDATION PASS: /home/pc85/scratch/yelp_tables/job42442/polars_w2_rep4.csv matches /home/pc85/scratch/yelp_tables/job42442/sequential_w1_rep1.csv (3404085 business/month groups)
+polars | 6990280 reviews | workers 2 | startup 0.15s | compute 2056.001s | table 8.426s | write 7.321s | total 2071.748s | merge 0.000s | idle nans | node load 20.91
+load after: 20.91 9.21 6.13 26/5437 1908545
+output=/home/pc85/scratch/yelp_tables/job42442/polars_w4_rep4.csv reference=/home/pc85/scratch/yelp_tables/job42442/sequential_w1_rep1.csv
+dataset=full input=/home/pc36/data/yelp/parquet_64 n_reviews=all profile=off
+timings=results/final/gui/timings/job42442/polars_w4_rep4.csv
+job=42442 version=polars rep=4 workers=4 cpus=8 node=fortran | load: 20.91 9.21 6.13 26/5438 1908582
+VALIDATION PASS: /home/pc85/scratch/yelp_tables/job42442/polars_w4_rep4.csv matches /home/pc85/scratch/yelp_tables/job42442/sequential_w1_rep1.csv (3404085 business/month groups)
+polars | 6990280 reviews | workers 4 | startup 0.15s | compute 2066.280s | table 9.026s | write 7.314s | total 2082.619s | merge 0.000s | idle nans | node load 20.14
+load after: 20.14 16.11 19.40 25/5423 1917152
+output=/home/pc85/scratch/yelp_tables/job42442/polars_w8_rep4.csv reference=/home/pc85/scratch/yelp_tables/job42442/sequential_w1_rep1.csv
+dataset=full input=/home/pc36/data/yelp/parquet_64 n_reviews=all profile=off
+timings=results/final/gui/timings/job42442/polars_w8_rep4.csv
+job=42442 version=polars rep=4 workers=8 cpus=16 node=fortran | load: 20.61 16.27 19.44 27/5423 1917188
+VALIDATION PASS: /home/pc85/scratch/yelp_tables/job42442/polars_w8_rep4.csv matches /home/pc85/scratch/yelp_tables/job42442/sequential_w1_rep1.csv (3404085 business/month groups)
+polars | 6990280 reviews | workers 8 | startup 0.15s | compute 2087.019s | table 9.246s | write 7.410s | total 2103.675s | merge 0.000s | idle nans | node load 26.35
+load after: 26.35 27.06 26.36 27/5404 1933228
+output=/home/pc85/scratch/yelp_tables/job42442/polars_w16_rep4.csv reference=/home/pc85/scratch/yelp_tables/job42442/sequential_w1_rep1.csv
+dataset=full input=/home/pc36/data/yelp/parquet_64 n_reviews=all profile=off
+timings=results/final/gui/timings/job42442/polars_w16_rep4.csv
+job=42442 version=polars rep=4 workers=16 cpus=32 node=fortran | load: 26.35 27.06 26.36 26/5406 1933270
+VALIDATION PASS: /home/pc85/scratch/yelp_tables/job42442/polars_w16_rep4.csv matches /home/pc85/scratch/yelp_tables/job42442/sequential_w1_rep1.csv (3404085 business/month groups)
+polars | 6990280 reviews | workers 16 | startup 0.15s | compute 2115.520s | table 9.583s | write 7.596s | total 2132.699s | merge 0.000s | idle nans | node load 23.67
+load after: 23.67 26.19 26.41 20/5415 1944696
+output=/home/pc85/scratch/yelp_tables/job42442/polars_w32_rep4.csv reference=/home/pc85/scratch/yelp_tables/job42442/sequential_w1_rep1.csv
+dataset=full input=/home/pc36/data/yelp/parquet_64 n_reviews=all profile=off
+timings=results/final/gui/timings/job42442/polars_w32_rep4.csv
+job=42442 version=polars rep=4 workers=32 cpus=64 node=fortran | load: 23.67 26.19 26.41 21/5416 1944734
+VALIDATION PASS: /home/pc85/scratch/yelp_tables/job42442/polars_w32_rep4.csv matches /home/pc85/scratch/yelp_tables/job42442/sequential_w1_rep1.csv (3404085 business/month groups)
+polars | 6990280 reviews | workers 32 | startup 2.91s | compute 2112.107s | table 9.190s | write 6.959s | total 2128.256s | merge 0.000s | idle nans | node load 22.99
+load after: 22.51 26.02 25.74 19/5371 1952916

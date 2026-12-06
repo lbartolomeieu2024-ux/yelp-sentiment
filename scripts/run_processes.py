@@ -76,8 +76,10 @@ def score_range(path, start, end, profile_dir=None):
     """WORKER: read one byte range, score it and return (partial table, counts).
 
     It must be a top-level function so that the pool can send it to the workers.
-    Reading and scoring overlap across workers, so return counts rather than
-    summing worker durations into the elapsed-time benchmark columns.
+    Besides the partial table it returns the review count and the busy time of
+    the batch (worker_busy_s). Reading and scoring overlap across workers, so these
+    busy times are NOT elapsed time: summed, they give the worker-seconds spent
+    working, and report() turns them into idle_s = workers x compute - busy.
     """
     return profiled_batch(process_batch, read_reviews_range(path, start, end), profile_dir)
 
@@ -134,7 +136,7 @@ def run_engine(engine, args, profiles=None):
     agg, stats, merge_s = {}, {}, 0.0
     for i, f in enumerate(futures):  # range order, not finishing order: same table every run
         partial, times = f.result()
-        add_times(stats, times)  # review counts only; no summed worker timings
+        add_times(stats, times)  # review counts + worker busy seconds (for idle_s)
         with profile_stage(profiles, "merge"):
             t0 = time.perf_counter()
             merge_into(agg, partial)  # cost grows with the partial, not the total

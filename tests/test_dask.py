@@ -100,7 +100,10 @@ def test_real_dask_matches_shared_scoring(reviews, tmp_path, workers, limit):
         assert row['version'] == 'dask'
         assert int(row['workers']) == workers
         assert int(row['n_reviews']) == len(records[:limit])
-        for key in ('read_s', 'score_s', 'aggregate_s', 'idle_s'):
+        for key in ('read_s', 'score_s', 'aggregate_s'):
             assert math.isnan(float(row[key]))
+        idle = float(row['idle_s'])
+        assert math.isfinite(idle)
+        assert 0 <= idle <= workers * float(row['compute_s']) + 0.001 * (workers + 1)
         assert math.isfinite(float(row['merge_s'])) and float(row['merge_s']) >= 0
         assert 'threads_per_worker=1' in row['config']

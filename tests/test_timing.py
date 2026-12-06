@@ -114,20 +114,28 @@ def test_times_come_back_from_worker_processes():
     with multiprocessing.get_context("spawn").Pool(2) as pool:
         for partial, times in pool.map(score_batch, batches):
             add_times(stats, times)
-    assert stats == {"n_reviews": 3}
+    assert stats["n_reviews"] == 3
+    # Each worker also reports how long it was busy with its batch (worker_busy_s),
+    # so the main process can compute the idle time of the pool.
+    assert stats["worker_busy_s"] >= 0
+    assert "score_s" not in stats
 
 
-def test_report_does_not_infer_idle_from_elapsed_stages(tmp_path):
-    """Elapsed stages must not be multiplied by workers to infer idle time."""
+def test_report_computes_idle_from_worker_busy_times(tmp_path):
+    """idle = workers x compute - the busy time the workers reported."""
     args = argparse.Namespace(workers=4, results=str(tmp_path / "runs.csv"), repetition=1, cache="warm")
     timer = Timer()
     timer.seconds.update({"startup": 0.5, "compute": 100.0, "table": 2.0, "write": 1.0})
-    stats = {"n_reviews": 1000, "read_s": 10.0, "score_s": 280.0, "aggregate_s": 10.0, "merge_s": 20.0}
+    stats = {"n_reviews": 1000, "worker_busy_s": 300.0, "merge_s": 20.0}
     run_common.report(args, "test", timer, stats, import_s=0.25, config="batch=1")
     with open(args.results, newline="") as f:
         row = next(csv.DictReader(f))
 
-    assert row["idle_s"] == "nan"
+    # 4 workers x 100 s of compute = 400 worker-seconds available;
+    # 300 were spent inside worker tasks, so 100 were idle.
+    assert float(row["idle_s"]) == 100.0
+    assert row["read_s"] == row["score_s"] == row["aggregate_s"] == "nan"
+    assert "worker_busy_s" not in row  # internal measurement, same CSV schema
 
     # The elapsed time is compute + table + write. The startup (imports plus
     # creating the workers) is not included; it has its own column.
@@ -158,10 +166,11 @@ def test_reference_required_before_candidate_run(tmp_path):
         setattr(args, target, previous)
 
 
-def test_parallel_batch_returns_counts_not_summed_durations():
+def test_parallel_batch_returns_count_and_busy_time():
     result, stats = profiled_batch(sum, iter([1, 2, 3]))
     assert result == 6
-    assert stats == {"n_reviews": 3}
+    assert stats["n_reviews"] == 3
+    assert set(stats) == {"n_reviews", "worker_busy_s"} and stats["worker_busy_s"] >= 0
 
 
 def test_separate_profiles_pause_parent_and_combine_worker_parts(tmp_path, capsys):
@@ -184,7 +193,7 @@ def test_separate_profiles_pause_parent_and_combine_worker_parts(tmp_path, capsy
     # Two worker batches accumulate into the same read/score profiles.
     for _ in range(2):
         result, stats = profiled_batch(sum, iter([1, 2, 3]), str(folder))
-        assert result == 6 and stats == {"n_reviews": 3}
+        assert result == 6 and stats["n_reviews"] == 3
     profiles.finish()
     assert {p.name for p in folder.glob("*.prof")} == {"compute.prof", "table.prof", "read.prof", "score.prof"}
     compute = pstats.Stats(str(folder / "compute.prof")).stats
@@ -192,6 +201,46 @@ def test_separate_profiles_pause_parent_and_combine_worker_parts(tmp_path, capsy
     assert not any(key[2] == "read_marker" for key in compute)
     assert any(key[2] == "table_marker" for key in table)
     assert "no benchmark timing row" in capsys.readouterr().out
+
+
+def test_runner_supplied_idle_wins(tmp_path):
+    """A runner that sets idle_s itself (Polars: NaN) is not overridden."""
+    args = argparse.Namespace(workers=4, results=str(tmp_path / "runs.csv"), repetition=1, cache="warm")
+    timer = Timer()
+    timer.seconds.update({"startup": 0.5, "compute": 10, "table": 2, "write": 1})
+    stats = {"n_reviews": 20, "read_s": 1.0, "score_s": 8.0, "aggregate_s": 1.0,
+             "worker_busy_s": 30.0, "idle_s": float("nan")}
+    run_common.report(args, "polars", timer, stats, 0.1)
+    with open(args.results, newline="") as stream:
+        row = next(csv.DictReader(stream))
+    assert row["idle_s"] == "nan"
+    assert float(row["score_s"]) == 8.0
+
+
+@pytest.mark.parametrize("workers", [1, 4])
+def test_report_does_not_infer_idle_from_elapsed_stages(tmp_path, workers):
+    args = argparse.Namespace(workers=workers, results=str(tmp_path / "runs.csv"), repetition=1, cache="warm")
+    timer = Timer()
+    timer.seconds.update({"compute": 10, "table": 2, "write": 1})
+    stats = {"n_reviews": 20, "read_s": 1.0, "score_s": 8.0, "aggregate_s": 1.0}
+    run_common.report(args, "sequential" if workers == 1 else "dask", timer, stats, 0.1)
+    with open(args.results, newline="") as stream:
+        row = next(csv.DictReader(stream))
+    assert row["idle_s"] == "nan"
+    assert float(row["score_s"]) == 8.0
+    assert float(row["elapsed_s"]) == 13.0
+
+
+@pytest.mark.parametrize("busy, expected", [(0.0, 40.0), (float("nan"), None),
+                                            (float("inf"), None), (-1.0, None)])
+def test_report_handles_zero_and_invalid_worker_busy_times(tmp_path, busy, expected):
+    args = argparse.Namespace(workers=4, results=str(tmp_path / "runs.csv"), repetition=1, cache="warm")
+    timer = Timer()
+    timer.seconds.update({"compute": 10, "table": 2, "write": 1})
+    run_common.report(args, "processes", timer, {"n_reviews": 0, "worker_busy_s": busy}, 0.1)
+    with open(args.results, newline="") as stream:
+        row = next(csv.DictReader(stream))
+    assert row["idle_s"] == "nan" if expected is None else float(row["idle_s"]) == expected
 
 
 def test_unmeasured_parallel_breakdown_stays_nan(tmp_path):

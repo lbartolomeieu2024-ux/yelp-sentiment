@@ -1,8 +1,9 @@
 """Elapsed stage timers and optional separate stage profiles.
 
-Current parallel runners return counts through profiled_batch, not summed
-worker durations. Profiles of worker reading/scoring are diagnostics only.
-TimedIterator separates serial reading from scoring.
+Parallel runners return, through profiled_batch, the review count and the
+busy time of each batch; report() computes the pool's idle time from them.
+Profiles of worker reading/scoring are diagnostics only. TimedIterator
+separates serial reading from scoring.
 """
 
 import time
@@ -78,7 +79,14 @@ def profile_stage(profiles, name):
 
 
 def profiled_batch(work, records, profile_dir=None):
-    """Stream and count worker records; profile reading/scoring only on request."""
+    """Stream and count worker records; profile reading/scoring only on request.
+
+    Besides the count, it returns worker_busy_s: elapsed time inside this batch,
+    including reading, scoring, aggregation and any waiting inside the task.
+    add_times sums this internal measurement across batches so report() can
+    compute idle worker-seconds without changing the elapsed stage columns.
+    This measures task occupancy, not CPU execution time.
+    """
     profiles = None
     if profile_dir is not None:
         if profile_dir not in _WORKER_PROFILES:
@@ -104,11 +112,13 @@ def profiled_batch(work, records, profile_dir=None):
             count += 1
             yield record
 
+    busy_t0 = time.perf_counter()
     with profiles.stage("score") if profiles else nullcontext():
         result = work(counted_records())
+    busy_s = time.perf_counter() - busy_t0
     if profiles:
         profiles.save_worker()
-    return result, {"n_reviews": count}
+    return result, {"n_reviews": count, "worker_busy_s": busy_s}
 
 
 class Timer:

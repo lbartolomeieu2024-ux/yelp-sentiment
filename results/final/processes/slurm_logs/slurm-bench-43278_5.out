@@ -1,0 +1,7 @@
+output=/home/pc28/scratch/yelp_tables/job43278/processes_w32_rep5.csv reference=/home/pc28/data/yelp/weak/references/sequential_n6400000.csv
+dataset=full input=/home/pc28/data/yelp/weak/weak_6400000.json n_reviews=all profile=off
+timings=results/final/weak/n6400000/timings/job43278/processes_w32_rep5.csv
+job=43278 version=processes rep=5 workers=32 cpus=64 node=fortran | load: 36.86 34.30 29.48 88/5638 2157935
+VALIDATION PASS: /home/pc28/scratch/yelp_tables/job43278/processes_w32_rep5.csv matches /home/pc28/data/yelp/weak/references/sequential_n6400000.csv (3220207 business/month groups)
+processes | 6400000 reviews | workers 32 | startup 0.08s | compute 81.292s | table 7.379s | write 6.697s | total 95.369s | merge 3.309s | idle 496.9s | node load 37.2
+load after: 37.20 37.32 31.28 24/5587 2159409

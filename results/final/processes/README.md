@@ -54,6 +54,6 @@ Job 43509: `--profile python --start-method spawn`, 16 workers, full file, VALID
 Reports are in `profiles/python/job43509/processes_w16_rep1/` and the Slurm log in
 `slurm_logs/slurm-bench-43509_1.out`. Worker scoring is dominated by VADER
 (`_negation_check` 34%, `str.lower` 28%, `_special_idioms_check` 12%); reading is about 1% of
-worker time. The written interpretation is in `docs/member_d_report_draft.md`.
+worker time. The written interpretation is in `docs/processes.md`.
 
 The profile paths and failed-profile evidence under `sample/` are retained.

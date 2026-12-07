@@ -9,10 +9,11 @@ If nothing gets in the way, the time stays the same (Lecture 16).
 | Workers p | 1 | 2 | 4 | 8 | 16 | 32 |
 |---|---|---|---|---|---|---|
 | Reviews (p x N) | 200,000 | 400,000 | 800,000 | 1,600,000 | 3,200,000 | 6,400,000 |
-| One worker alone, estimate (s) | 80 | 159 | 318 | 637 | 1,273 | 2,546 |
+| One worker alone, measured (s) | 60.0 | 119.7 | 241.4 | 483.3 | 961.9 | 1,925.0 |
 
-The last row uses the sequential baseline on fortran: 2,781.0 s for 6,990,280 reviews, 0.398 ms per review
-(`docs/profiling_sample.md`). It is an estimate until the sequential version is measured on the samples.
+The last row is the sequential version measured on each sample (median of 5 runs on fortran,
+`results/final/weak/summaries/weak_scaling_table.csv`): about 0.30 ms per review at every size
+(linearity 0.998-1.007).
 
 ## 1. Inputs
 
@@ -113,3 +114,21 @@ The earlier `weak_contended/` and `weak_contended_2/` campaigns are preserved at
 The default comparison reads the direct `n<reviews>/` folders and excludes these
 archives. Supporting material outside the shared layout belongs in `extra/`.
 See [the weak results index](../results/final/weak/README.md).
+
+## Batch-size control runs (p = 32)
+
+Two extra campaigns locate where the idle time of the processes version comes
+from at 32 workers (the `idle_share` column of the comparison):
+
+- `results/weak_batch96/`: `--batch-size 51000000` cuts the 6.4M-review input
+  into exactly 96 batches, 3 full rounds of 32 with no empty slots in the last
+  round. The idle share stays at 0.192 against 0.189 with the default 64 MiB,
+  so the idle does not come from empty last-round slots.
+- `results/weak_batch16/`: `--batch-size 16777216` (16 MiB, 292 batches, about
+  9 per worker). The idle share falls to 0.065 and the median from 96.0 s to
+  82.8 s: the idle is load imbalance between workers, and smaller batches let
+  the pool even it out, at the cost of more merges (merge_s 3.4 s to 5.3 s).
+
+Both used VERSIONS=processes WORKER_LIST=32, 5 repetitions, and the same
+inputs, node and references as the main campaign. Compare them with
+`--dir results/weak_batch96` or `--dir results/weak_batch16`.

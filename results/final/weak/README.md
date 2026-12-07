@@ -18,9 +18,8 @@ weak/
 
 The two archived campaigns and their submission records are preserved unchanged.
 Automatic weak-scaling analysis reads the direct `n<reviews>/` folders; archives
-are available only when selected explicitly. The existing summary files were not
-regenerated during reorganisation. New idle-measurement reruns should remain a
-separate campaign until complete and reviewed; do not mix repeated repetitions.
+are available only when selected explicitly. The summary files were regenerated on 6 December 2026 from the processes rerun
+with idle measurement, so every processes row comes from the unified code.
 
 See [the weak-scaling workflow](../../../docs/weak_scaling.md) for preparation,
 submission and comparison commands. Supporting material that does not fit the

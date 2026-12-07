@@ -1,0 +1,2 @@
+version,config,workers,n_reviews,runs,median_s,min_s,max_s,baseline,t1_s,efficiency,efficiency_lo,efficiency_hi,efficiency_vs_sequential,scaled_speedup,linearity,compute_s,merge_s,table_s,write_s,startup_s,idle_share,score_us_per_review,load_max,nodes
+processes,timing=elapsed;warmup=synthetic;batch_size=51000000;start_method=fork,32,6400000,5,94.321,94.26,95.137,,,,,,,,,80.317,3.7114,7.282,6.662,0.074,0.1919,,14.96,fortran

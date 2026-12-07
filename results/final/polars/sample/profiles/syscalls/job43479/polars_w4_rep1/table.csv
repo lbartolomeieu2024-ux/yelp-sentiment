@@ -1,0 +1,3 @@
+syscall,calls,errors,traced_s
+futex,2,1,0.011876106
+mmap,4,0,0.000029087

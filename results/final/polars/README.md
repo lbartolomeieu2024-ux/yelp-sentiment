@@ -20,6 +20,7 @@ Files:
 - code_commit.txt: code revision used for the experiments.
 - job_log.txt: Slurm accounting.
 
-Strong-scaling summaries and profiling are not included yet.
+Sample Python and syscall profiles are available in [sample/](sample/README.md).
+Strong-scaling summaries are kept in the shared comparison folder.
 Large result tables remain in cluster scratch storage.
 Yelp input data is not included.

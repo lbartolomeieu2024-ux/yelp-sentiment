@@ -1,0 +1,7 @@
+output=/home/pc85/scratch/yelp_tables/job43477/sequential_w1_rep1.csv reference=
+dataset=sample input=/home/pc36/data/yelp/sample_10k.json n_reviews=all profile=off
+timings=results/final/polars/sample/timings/job43477/sequential_w1_rep1.csv
+job=43477 version=sequential rep=1 workers=1 cpus=2 node=fortran | load: 48.73 48.52 41.33 49/5418 2464504
+REFERENCE CREATED: /home/pc85/scratch/yelp_tables/job43477/sequential_w1_rep1.csv (sequential, one worker)
+sequential | 10000 reviews | workers 1 | startup 0.11s | compute 3.017s | table 0.006s | write 0.017s | total 3.040s | merge 0.000s | idle nans | node load 48.75
+load after: 48.75 48.53 41.37 49/5418 2464516

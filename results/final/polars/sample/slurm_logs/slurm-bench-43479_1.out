@@ -1,0 +1,15 @@
+output=/home/pc85/scratch/yelp_tables/job43479/polars_w4_rep1.csv reference=/home/pc85/scratch/yelp_tables/job43477/sequential_w1_rep1.csv
+dataset=sample input=/home/pc85/data/yelp/sample_10k_parquet_final n_reviews=all profile=syscalls
+profiles=results/final/polars/sample/profiles/syscalls/job43479/polars_w4_rep1
+job=43479 version=polars rep=1 workers=4 cpus=8 node=fortran | load: 45.14 47.77 41.72 28/5441 2465204
+VALIDATION PASS: /home/pc85/scratch/yelp_tables/job43479/polars_w4_rep1.csv matches /home/pc85/scratch/yelp_tables/job43477/sequential_w1_rep1.csv (9961 business/month groups)
+Syscall stage markers recorded; summaries are built after the tracer exits.
+SYSCALL PROFILE aggregate: /home/pc85/FINAL/yelp-sentiment/results/final/polars/sample/profiles/syscalls/job43479/polars_w4_rep1/aggregate.csv
+SYSCALL PROFILE compute: /home/pc85/FINAL/yelp-sentiment/results/final/polars/sample/profiles/syscalls/job43479/polars_w4_rep1/compute.csv
+SYSCALL PROFILE read: /home/pc85/FINAL/yelp-sentiment/results/final/polars/sample/profiles/syscalls/job43479/polars_w4_rep1/read.csv
+SYSCALL PROFILE score: /home/pc85/FINAL/yelp-sentiment/results/final/polars/sample/profiles/syscalls/job43479/polars_w4_rep1/score.csv
+SYSCALL PROFILE startup: /home/pc85/FINAL/yelp-sentiment/results/final/polars/sample/profiles/syscalls/job43479/polars_w4_rep1/startup.csv
+SYSCALL PROFILE table: /home/pc85/FINAL/yelp-sentiment/results/final/polars/sample/profiles/syscalls/job43479/polars_w4_rep1/table.csv
+SYSCALL PROFILE write: /home/pc85/FINAL/yelp-sentiment/results/final/polars/sample/profiles/syscalls/job43479/polars_w4_rep1/write.csv
+Syscall-profiled run: no benchmark timing row was recorded.
+load after: 42.97 47.27 41.59 13/5441 2465245

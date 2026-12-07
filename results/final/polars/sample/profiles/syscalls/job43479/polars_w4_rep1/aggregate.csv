@@ -1,0 +1,5 @@
+syscall,calls,errors,traced_s
+futex,97,8,0.034249067
+sched_yield,357,0,0.003747463
+mmap,5,0,0.000050783
+sched_getaffinity,2,1,0.000009060

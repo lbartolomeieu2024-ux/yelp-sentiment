@@ -1,0 +1,23 @@
+	Command being timed: ".venv/bin/python scripts/run_sequential.py --input /home/pc36/data/yelp/sample_10k.json --workers 1 --repetition 1 --cache warm --output /home/pc85/scratch/yelp_tables/job43477/sequential_w1_rep1.csv --results results/final/polars/sample/timings/job43477/sequential_w1_rep1.csv"
+	User time (seconds): 3.06
+	System time (seconds): 0.01
+	Percent of CPU this job got: 96%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:03.18
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 24608
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 5687
+	Voluntary context switches: 390
+	Involuntary context switches: 3
+	Swaps: 0
+	File system inputs: 16208
+	File system outputs: 1128
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

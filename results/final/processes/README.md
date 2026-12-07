@@ -40,10 +40,20 @@ listing the overnight jobs explicitly. `code_commit.txt` has the code revision u
 
 ## Current campaign selection
 
-The active timing jobs are 42614 (sequential), 42662, 42718, 42753, 42767,
-42790 and 42812 (processes with 1, 2, 4, 8, 16 and 32 workers). A complete
-process-pool rerun with idle measurements is planned; no new measurements
-have been substituted yet. Preserve this campaign when the rerun arrives.
+The active full-data campaign is Irene's rerun of 6 Dec with worker idle time measured:
+jobs 43156, 43171, 43201, 43217, 43222 and 43230 (processes with 1, 2, 4, 8, 16 and 32
+workers, five repetitions each), with the overnight sequential job 42614 as baseline. The
+overnight processes jobs 42662, 42718, 42753, 42767, 42790 and 42812 (5 Dec) are kept in
+`timings/` as the earlier campaign; their medians are within 1-9% of the rerun.
+`summaries/` is a snapshot of the 5 Dec campaign; the combined, current tables are in
+`../strong_scaling/`.
+
+## Full-data profile (7 Dec)
+
+Job 43509: `--profile python --start-method spawn`, 16 workers, full file, VALIDATION PASS.
+Reports are in `profiles/python/job43509/processes_w16_rep1/` and the Slurm log in
+`slurm_logs/slurm-bench-43509_1.out`. Worker scoring is dominated by VADER
+(`_negation_check` 34%, `str.lower` 28%, `_special_idioms_check` 12%); reading is about 1% of
+worker time. The written interpretation is in `docs/member_d_report_draft.md`.
 
 The profile paths and failed-profile evidence under `sample/` are retained.
-References to `slurm_logs/` above describe the missing original handover logs.

@@ -117,10 +117,48 @@ case "$DATASET" in
     *) echo "ERROR: DATASET must be full or sample" >&2; exit 1 ;;
 esac
 GB_PER_WORKER=${GB_PER_WORKER:-4}        # same memory rule for every version
+
+# Queue limit: one user may have MAX_QUEUED jobs in the queue (every repetition of an
+# array counts, and so does an interactive Jupyter session). Slurm rejects a submission
+# above that. This script therefore submits an array only when it fits, and waits
+# otherwise (WAIT=1, the default; POLL seconds between two looks at the queue). With
+# WAIT=0 it stops at the first array that does not fit and says which one.
+# Keep the terminal open (or start it with: nohup bash jobs/submit_all.sh > submit.log 2>&1 &)
+# until everything is submitted. If you stop it, run again only what is missing, for
+# example VERSIONS=polars WORKER_LIST="8 16 32".
+MAX_QUEUED=${MAX_QUEUED:-8}
+WAIT=${WAIT:-1}
+POLL=${POLL:-60}
+
+# Number of jobs of one array: "1-5" gives 5, "3" gives 1, "1,3,5" gives 3.
+n_reps=0
+IFS=, read -ra pieces <<< "${REPS%%\%*}"
+for piece in "${pieces[@]}"; do
+    if [[ $piece == *-* ]]; then n_reps=$((n_reps + ${piece#*-} - ${piece%-*} + 1)); else n_reps=$((n_reps + 1)); fi
+done
+
+# Number of jobs this user has in the queue (-r prints one line per array task).
+queued() {
+    local lines
+    lines=$(squeue -u "${USER:-$(id -un)}" -h -r -o %i) || { echo "ERROR: squeue failed: is this the cluster?" >&2; return 1; }
+    if [ -z "$lines" ]; then echo 0; else wc -l <<< "$lines"; fi
+}
+
 for v in $VERSIONS; do
     for w in $WORKER_LIST; do
         mem=$((w * GB_PER_WORKER))
         if [ "$mem" -lt 8 ]; then mem=8; fi
+        while true; do
+            in_queue=$(queued) || exit 1
+            if [ $((in_queue + n_reps)) -le "$MAX_QUEUED" ]; then break; fi
+            if [ "$WAIT" != 1 ]; then
+                echo "queue full ($in_queue of $MAX_QUEUED jobs, $n_reps more do not fit): stopped before $v with $w workers." >&2
+                echo "Everything before it was submitted. Run the rest later, starting with VERSIONS=\"$v\" WORKER_LIST=\"$w\"." >&2
+                exit 1
+            fi
+            echo "queue full ($in_queue of $MAX_QUEUED jobs): waiting to submit $v with $w workers"
+            sleep "$POLL"
+        done
         sbatch --cpus-per-task=$((2 * w)) --mem=${mem}G --array="$REPS" \
                --dependency=singleton \
                --export=ALL,VERSION="$v",WORKERS="$w",DATASET="$DATASET" jobs/run.sbatch

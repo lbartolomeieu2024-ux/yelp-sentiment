@@ -29,6 +29,10 @@ cd "$SLURM_SUBMIT_DIR"
 FULL=${FULL:-$HOME/data/yelp/sample_10k.json}
 DATA=${DATA:-$HOME/scratch/weak_test}
 OUT=${OUT:-results_test/weak}
+# The cluster already defines DATA=/data for every user, so give DATA yourself in the
+# command, even for a test (for example DATA=$HOME/scratch/weak_test sbatch ...).
+mkdir -p "$DATA" 2>/dev/null && [ -w "$DATA" ] || {
+    echo "ERROR: cannot write in DATA=$DATA. Set DATA to a folder of yours in the command." >&2; exit 1; }
 N_PER_WORKER=${N_PER_WORKER:-200}
 
 # WORKER_LIST gives one problem size per worker count, and the same SEED gives

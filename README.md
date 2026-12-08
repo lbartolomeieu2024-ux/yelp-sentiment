@@ -140,9 +140,13 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-The environment uses Python 3.12. This matters for Dask: VADER scores are sums of floating
-point numbers, and sequential references and parallel runs must be produced with the same
-Python version to be compared exactly.
+On the cluster the environment is built with the default `python3` (3.11.4 when this README
+was tested; `python --version` inside the activated environment shows it). Do not build it
+with the cluster's `python3.12`: it is a beta (3.12.0b2) and `pyarrow` cannot be imported under
+it. VADER scores are sums of floating point numbers, so a sequential reference and the
+parallel runs validated against it must be produced with the same Python version. The saved
+Dask campaign in `results/final/dask/python312_*` was run under Python 3.12.15, in its own
+environment (see [its report](docs/member_e_python312_results.md)).
 
 Data is outside Git. On the cluster the shared job defaults to:
 
@@ -156,19 +160,42 @@ reviews; it is useful for local debugging, not for final speedup claims. Input p
 conversion are outside benchmark timings. Custom paths can be supplied through `INPUT_JSON`
 and `INPUT_PARQUET`. Leave `N_REVIEWS` unset to process the entire selected input.
 
+**Preparing the inputs.** Download the Yelp Open Dataset and place
+`yelp_academic_dataset_review.json` (6,990,280 reviews) in `~/data/yelp/`. The other inputs
+are made from it with the environment active, from the repository folder, and also stay outside
+Git:
+
+```bash
+# 10,000-review sample, as JSON and as Parquet (used with DATASET=sample)
+python -m src.make_sample --input ~/data/yelp/yelp_academic_dataset_review.json \
+  --n 10000 --seed 42 --output ~/data/yelp/sample_10k.json
+python -m src.to_parquet --input ~/data/yelp/sample_10k.json \
+  --output-dir ~/data/yelp/sample_10k_parquet --chunk-mb 1 --results /tmp/conversion_sample.csv
+
+# Full Parquet, 80 parts (used by Dask and Polars)
+python -m src.to_parquet --input ~/data/yelp/yelp_academic_dataset_review.json \
+  --output-dir ~/data/yelp/parquet_64 --chunk-mb 64 --results /tmp/conversion_full.csv
+```
+
+The sample commands print `10000 rows, 8 parts`; the full conversion prints `6990280 rows`.
+
 On the cluster, a Slurm CPU is a hardware thread, so a job with `W` workers requests `2 x W`
 CPUs. The shared job runs on the `cpu` partition, node `fortran`, with a three-hour limit.
 
 ## Cluster workflow: baseline and strong scaling
 
-Run commands from the repository folder on the cluster. First create the sequential
-correctness reference:
+Run commands from the repository folder on the cluster, in a fresh terminal (the settings
+below are environment variables and stay set until you change them; if you used the sample
+before, run `unset DATASET REFERENCE_TABLE`). First create the sequential correctness
+reference:
 
 ```bash
 bash jobs/baseline_sequential.sh
 ```
 
-Wait for completion. Find `output=` in its Slurm log, then use that actual CSV:
+Wait for completion (`squeue -u $USER` shows the queue). The Slurm log is
+`slurm-bench-<jobid>_1.out`, in the folder where the job was submitted; its first line gives
+the path of the CSV (`grep -h output= slurm-bench-*.out`). Use that actual CSV:
 
 ```bash
 export REFERENCE_TABLE="/actual/path/from/the/log/sequential_w1_rep1.csv"
@@ -180,6 +207,13 @@ These commands submit five sequential measurements with one worker, plus five me
 for each parallel method at 1, 2, 4, 8, 16 and 32 workers. All use `jobs/run.sbatch`. The
 correctness reference can be a single run; the timing baseline needs five. Submission does not
 guarantee that all jobs finish successfully: inspect their logs.
+
+The queue accepts at most 8 jobs per user, and every repetition of an array counts (so does an
+interactive Jupyter session). `jobs/submit_all.sh` therefore submits one array at a time and
+waits for room in the queue; keep its terminal open, or start it in the background with
+`nohup bash jobs/submit_all.sh > submit.log 2>&1 &`. With `WAIT=0` it stops at the first array
+that does not fit and tells you where to continue. The complete set takes many hours: jobs run
+one at a time.
 
 For a sample experiment, set `export DATASET=sample` before creating its reference and before
 submission. Never use a sample reference to validate full data. To submit only one method or
@@ -195,9 +229,15 @@ After the jobs finish, build the comparison table and runtime/speedup plots:
 python scripts/analysis/strong_scaling_all.py
 # For one approach and its saved sequential baseline:
 python scripts/analysis/strong_scaling_comparison.py --dir results/final/polars
-# For sample results instead:
-python scripts/analysis/strong_scaling_comparison.py --dir results/final/polars/sample
+# For a sample experiment (its results are in results/final/sample); with fewer than five
+# repetitions add --min-runs 1:
+python scripts/analysis/strong_scaling_comparison.py --dir results/final/sample --min-runs 1
 ```
+
+The analysis takes the latest submission of every configuration, so runs you submit now are
+mixed with the ones saved in the repository, and a new sequential baseline changes every
+speedup. With fewer than five repetitions it prints `fewer than 5 runs`; this is expected in a
+test. Do not commit the results of a test run.
 
 Strong scaling keeps the reviews fixed and increases workers. The analysis reads saved
 results; it never reruns scoring. It selects the latest submission per configuration and
@@ -218,14 +258,31 @@ FULL=$HOME/data/yelp/yelp_academic_dataset_review.json DATA=$HOME/data/yelp/weak
   OUT=results/final/weak N_PER_WORKER=200000 sbatch jobs/make_weak_inputs.sbatch
 ```
 
-After preparation, create sequential references for each input size and store them as
-`sequential_n<reviews>.csv` in a reference directory. The reference runs use
-`baseline_sequential.sh` with `INPUT_JSON` pointing to each prepared JSON. Then submit the
-weak experiment and, after completion, analyze it:
+After preparation, create the sequential reference of each input size: the same launcher
+with only the sequential version, which runs one worker on each prepared sample. Use a
+separate `OUT_ROOT`, so that these runs are not counted as the sequential repetitions of the
+experiment. The jobs run one after another; the largest sizes take as long as the full-data
+baseline. Wait for them (`squeue -u $USER`), then copy each table to
+`sequential_n<reviews>.csv` in a reference directory:
+
+```bash
+DATA=$HOME/data/yelp/weak OUT_ROOT=$HOME/scratch/weak_refs N_PER_WORKER=200000 \
+  VERSIONS=sequential REPS=1 bash jobs/submit_weak.sh
+
+mkdir -p $HOME/scratch/weak_refs_tables
+tail -n +2 $HOME/scratch/weak_refs/submitted.csv | while IFS=, read -r v w n reps job d; do
+  cp $HOME/scratch/yelp_tables/job$job/sequential_w1_rep1.csv \
+     $HOME/scratch/weak_refs_tables/sequential_n$n.csv
+done
+```
+
+Check that every job log has `REFERENCE CREATED` (`grep -H "REFERENCE CREATED" slurm-bench-*.out`)
+and that the folder has one file per size. Then submit the weak experiment and, after
+completion, analyze it:
 
 ```bash
 DATA=$HOME/data/yelp/weak OUT_ROOT=results/final/weak N_PER_WORKER=200000 \
-  REFERENCE_DIR=/actual/path/to/references bash jobs/submit_weak.sh
+  REFERENCE_DIR=$HOME/scratch/weak_refs_tables bash jobs/submit_weak.sh
 python scripts/analysis/weak_scaling_comparison.py
 ```
 
@@ -272,6 +329,19 @@ law, time per stage, idle time, Dask against processes, weak scaling, the task-s
 runs and the sequential baselines. Open it in Jupyter with the project's environment and
 choose *Run all*. After new results are added to the repository, update the repository
 (`git pull`) and run it again; it picks up the newest job of each configuration.
+
+The environment of `requirements.txt` has no Jupyter. Add it to the same environment, then
+run the whole notebook from the repository folder (the executed copy goes to `/tmp`, so the
+repository stays unchanged):
+
+```bash
+pip install ipykernel nbconvert
+jupyter nbconvert --to notebook --execute notebooks/results_analysis.ipynb \
+  --output-dir /tmp --output executed.ipynb --ExecutePreprocessor.timeout=900
+```
+
+To open it in the Jupyter of the cluster instead, register the environment as a kernel with
+`python -m ipykernel install --user --name yelp-sentiment` and choose that kernel.
 
 ## Correctness and validation
 

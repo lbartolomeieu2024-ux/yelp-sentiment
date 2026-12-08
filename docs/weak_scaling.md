@@ -29,7 +29,7 @@ The last row is the sequential version measured on each sample (median of 5 runs
 The job checks that the JSON and the Parquet (read back from disk) have exactly p x N reviews, and writes
 `inputs.csv` (size, seed, bytes per review, parts, fingerprint of every sample) and `conversion.csv`.
 
-    sbatch jobs/make_weak_inputs.sbatch            # test: 200 reviews per worker, from sample_10k.json
+    DATA=$HOME/scratch/weak_test sbatch jobs/make_weak_inputs.sbatch   # test: 200 reviews per worker, from sample_10k.json
     FULL=$HOME/data/yelp/yelp_academic_dataset_review.json DATA=$HOME/data/yelp/weak \
         OUT=results/final/weak N_PER_WORKER=200000 sbatch jobs/make_weak_inputs.sbatch
 
@@ -42,8 +42,8 @@ the same 2 x workers CPUs, memory rule, node and repetitions as the strong-scali
 versions run with p workers on the sample of p x N reviews. The sequential version runs with 1 worker on
 every sample: that is T(1, N) and also what one worker needs for the bigger problems.
 
-    DRY_RUN=1 bash jobs/submit_weak.sh                                     # prints the plan, checks the inputs
-    VERSIONS=template WORKER_LIST="1 2" REPS=1 bash jobs/submit_weak.sh    # test
+    DRY_RUN=1 DATA=$HOME/scratch/weak_test bash jobs/submit_weak.sh        # prints the plan, checks the inputs
+    DATA=$HOME/scratch/weak_test VERSIONS=template WORKER_LIST="1 2" REPS=1 bash jobs/submit_weak.sh    # test
     DATA=$HOME/data/yelp/weak OUT_ROOT=results/final/weak N_PER_WORKER=200000 bash jobs/submit_weak.sh
 
 - Best configuration of a version, from its owner: `EXTRA_processes="--batch-size ..."`, `EXTRA_dask=...`,

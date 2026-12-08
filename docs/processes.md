@@ -117,19 +117,27 @@ With 32 workers the job takes 1 min 42 s instead of 36.5 min.
 
 Up to 8 workers the scaling is almost perfect (92%). After that we lose time in two places.
 
-**1. A part that only one process can do.** Building the final table (about 8 s) and writing it
-(about 7 s) always take about 15 s, with 1 worker or with 32. In the one-worker run 15 s is 0.7%
-of the time. In the 32-worker run it is 15% of the time. This is Amdahl's law (Lecture 16): the
-serial part stays the same size while everything else shrinks. From the measured times, the serial
-fraction is about 2% at every worker count (Karp-Flatt: 1.5% to 2.3%). It does not grow, so there
-is no hidden cost that gets worse with more workers. With 2% serial, Amdahl gives about 20x for 32
-workers, close to what we measured.
+**1. A part that only one process can do.** Building the final table and writing it are done by
+one process, however many workers there are. In the sequential run these stages take 23 s
+(table 14.5 s + write 8.5 s), which is 1.05% of its 2191.5 s. With a serial fraction s = 1.05%,
+Amdahl's law (Lecture 16) says the speedup with 32 workers can be at most 24.2x. In the pool runs
+the same two stages take about 15 s (8 s + 7 s): 0.7% of the one-worker run, but 15% of the
+32-worker run, because everything else shrinks and this part does not.
 
-**2. Workers that wait at the end.** There are 80 pieces. With 32 workers each one gets only 2 or
-3 pieces, and the pieces do not cost the same (long reviews take longer). Some workers finish
-early and wait for the slowest one. The idle share shows it: 0.2% with 1 worker, 14% with 32.
-Irene's control runs confirm the cause: with 16 MiB pieces (about 9 per worker) the idle share
-at 32 workers falls from 19% to 6.5% in the weak-scaling runs.
+**2. Workers that wait at the end.** We measured 21.4x, under the ceiling of 24.2x. The serial
+fraction worked out from the measured speedup (Karp-Flatt) is 1.6% at 32 workers, more than the
+1.05% of the serial stages alone. The difference is waiting. There are 80 pieces. With 32 workers
+each one gets only 2 or 3 pieces, and the pieces do not cost the same (long reviews take longer).
+Some workers finish early and wait for the slowest one. The idle share shows it: 0.2% with
+1 worker, 14% with 32. Irene's control runs at 32 workers (weak-scaling input) confirm the cause:
+
+- With 96 pieces (3 full rounds of 32, no empty slot in the last round) the idle share stays at
+  19%. So the waiting does not come from empty slots in the last round.
+- With 16 MiB pieces (about 9 per worker) the idle share falls from 19% to 6.5%. So it is load
+  imbalance, and smaller pieces let the pool even it out.
+
+Computed against the one-worker pool, Karp-Flatt stays between 1.5% and 2.3% at every worker
+count, so there is no cost that explodes when workers are added.
 
 ## Weak scaling (Irene's runs)
 
@@ -193,10 +201,10 @@ share one GIL.
 
 The time fell from 2192 s (sequential) to 102.5 s with 32 workers: a speedup of 21.4 and an
 efficiency of 67%. Scaling is close to ideal up to 8 workers (7.3x, 92%). Two things explain the
-loss after that. First, building and writing the final table takes about 15 s in one process, which
-is 0.7% of the one-worker run but 15% of the 32-worker run. The serial fraction stays near 2% at
-every worker count, as Amdahl's law assumes. Second, with 80 pieces for 32 workers some workers
-finish early and wait: worker idle time grows from 0.2% to 14%. Smaller pieces reduce it.
+loss after that. First, building and writing the final table is serial: 23 s in the sequential
+run (s = 1.05%), so Amdahl's ceiling at 32 workers is 24.2x. Second, with 80 pieces for 32
+workers some workers finish early and wait: worker idle time grows from 0.2% to 14%, which takes
+us from 24.2x down to 21.4x (measured serial fraction 1.6%). Smaller pieces reduce the waiting.
 
 Profiling shows that scoring inside VADER is 99% of the worker time and reading is 1%, so the job
 is CPU-bound and processes are the right tool.
@@ -210,4 +218,5 @@ is CPU-bound and processes are the right tool.
   code and ran on different days. 4% is a small measuring difference, not a parallel effect.
 - **Why 2 CPUs per worker?** A Slurm CPU is a hardware thread. Two of them are one physical core.
 - **Would 64 workers help?** We cannot run it: the limit is 64 CPUs per user, which is 32 workers.
-  With 2% serial, Amdahl gives about 28x for 64 workers, so each extra worker would add little.
+  With s = 1.05%, Amdahl's ceiling for 64 workers is about 38x, and we are already under the
+  ceiling at 32 (21.4x of 24.2x), so each extra worker would add less and less.

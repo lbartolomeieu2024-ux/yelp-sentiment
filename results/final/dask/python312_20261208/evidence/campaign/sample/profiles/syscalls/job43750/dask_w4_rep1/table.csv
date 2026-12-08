@@ -1,0 +1,7 @@
+syscall,calls,errors,traced_s
+futex,3,0,0.010572910
+read,1,0,0.009316921
+clock_nanosleep,1,0,0.008050919
+mmap,3,0,0.000036955
+munmap,1,0,0.000017881
+madvise,1,0,0.000012875

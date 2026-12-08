@@ -1,0 +1,23 @@
+	Command being timed: ".venv/bin/python scripts/run_dask.py --input /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample_parquet --workers 4 --n-reviews 10000 --repetition 1 --cache warm --reference /home/pc44/scratch/yelp_tables/job42419/sequential_w1_rep1.csv --output /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample_tables/job43750/dask_w4_rep1.csv --results /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/timings/job43750/dask_w4_rep1.csv --profile-dir /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/python/job43750/dask_w4_rep1 --batch-rows 4096 --memory-limit 3072MiB --profile python"
+	User time (seconds): 20.55
+	System time (seconds): 0.47
+	Percent of CPU this job got: 338%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:06.22
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 113988
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 5
+	Minor (reclaiming a frame) page faults: 147601
+	Voluntary context switches: 27134
+	Involuntary context switches: 252
+	Swaps: 0
+	File system inputs: 1344
+	File system outputs: 7072
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

@@ -1,0 +1,2 @@
+version,workers,n_reviews,repetition,elapsed_s,read_s,score_s,aggregate_s,startup_s,compute_s,merge_s,table_s,write_s,idle_s,config,cpus,cache,node,slurm_job_id,node_load,date
+dask,1,6990280,2,2223.195,nan,nan,nan,0.902,2208.557,6.242,7.427,7.212,0.649,timing=elapsed;warmup=synthetic;batch_rows=4096;memory_limit=3072MiB;threads_per_worker=1;partition=file;merge=driver_in_place;max_in_flight_per_worker=2,2,warm,fortran,43627,3.3,2026-12-07T22:07:30

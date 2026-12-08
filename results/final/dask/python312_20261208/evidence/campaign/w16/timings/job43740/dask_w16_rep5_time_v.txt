@@ -1,0 +1,53 @@
+2026-12-08 03:24:46,395 - distributed.worker - ERROR - Failed to communicate with scheduler during heartbeat.
+Traceback (most recent call last):
+  File "/data/software/envs/ospc/lib/python3.12/site-packages/distributed/comm/tcp.py", line 226, in read
+    frames_nosplit_nbytes_bin = await stream.read_bytes(fmt_size)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tornado.iostream.StreamClosedError: Stream is closed
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/data/software/envs/ospc/lib/python3.12/site-packages/distributed/worker.py", line 1165, in heartbeat
+    response = await retry_operation(
+               ^^^^^^^^^^^^^^^^^^^^^^
+  File "/data/software/envs/ospc/lib/python3.12/site-packages/distributed/utils_comm.py", line 420, in retry_operation
+    return await retry(
+           ^^^^^^^^^^^^
+  File "/data/software/envs/ospc/lib/python3.12/site-packages/distributed/utils_comm.py", line 399, in retry
+    return await coro()
+           ^^^^^^^^^^^^
+  File "/data/software/envs/ospc/lib/python3.12/site-packages/distributed/core.py", line 1212, in send_recv_from_rpc
+    return await send_recv(comm=comm, op=key, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data/software/envs/ospc/lib/python3.12/site-packages/distributed/core.py", line 982, in send_recv
+    response = await comm.read(deserializers=deserializers)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data/software/envs/ospc/lib/python3.12/site-packages/distributed/comm/tcp.py", line 237, in read
+    convert_stream_closed_error(self, e)
+  File "/data/software/envs/ospc/lib/python3.12/site-packages/distributed/comm/tcp.py", line 137, in convert_stream_closed_error
+    raise CommClosedError(f"in {obj}: {exc}") from exc
+distributed.comm.core.CommClosedError: in <TCP (closed) ConnectionPool.heartbeat_worker local=tcp://127.0.0.1:35904 remote=tcp://127.0.0.1:42411>: Stream is closed
+	Command being timed: ".venv/bin/python scripts/run_dask.py --input /home/pc36/data/yelp/parquet_64 --workers 16 --n-reviews 6990280 --repetition 5 --cache warm --reference /home/pc44/scratch/yelp_tables/job41564/sequential_w1_rep1.csv --output /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/tables/job43740/dask_w16_rep5.csv --results /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/w16/timings/job43740/dask_w16_rep5.csv --batch-rows 4096 --memory-limit 3072MiB"
+	User time (seconds): 2432.90
+	System time (seconds): 15.68
+	Percent of CPU this job got: 1184%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 3:26.74
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 5081316
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 3
+	Minor (reclaiming a frame) page faults: 4646166
+	Voluntary context switches: 2416924
+	Involuntary context switches: 6909
+	Swaps: 0
+	File system inputs: 412816
+	File system outputs: 412824
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

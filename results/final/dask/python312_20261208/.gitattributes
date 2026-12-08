@@ -1,0 +1,4 @@
+*.pdf binary
+*.png binary
+*.prof binary
+*.csv -text

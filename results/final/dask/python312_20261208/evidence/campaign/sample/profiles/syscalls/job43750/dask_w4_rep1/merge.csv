@@ -1,0 +1,11 @@
+syscall,calls,errors,traced_s
+futex,110,15,0.042007685
+wait4,4,0,0.015605927
+clock_nanosleep,26,0,0.006509781
+read,5,0,0.006509781
+epoll_wait,18,0,0.004148245
+recvfrom,6,5,0.000038385
+mmap,2,0,0.000017166
+fstat,2,0,0.000015020
+openat,1,0,0.000013113
+lseek,1,0,0.000004053

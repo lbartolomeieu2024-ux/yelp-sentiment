@@ -34,6 +34,60 @@ The pipeline has four steps:
 4. **Table and write.** The main process builds the final table and writes the CSV. Only one
    process does this.
 
+## Design choices
+
+| Choice | Why | Evidence |
+|---|---|---|
+| Pieces of 64 MiB (80 pieces) | One piece is about 26 s of scoring, so the cost of sending a task and getting a result back is tiny next to the work. The table a worker returns stays small. | Merging all 80 tables takes about 5 s in total. |
+| Send only `(path, start, end)` | Arguments are copied to the worker (Lecture 15). Three values cost nothing; the review text is 5 GB. | Starting the pool takes 0.07 s. |
+| Merge while the workers score, in file order | The main process is free while it waits, so the merge hides behind the scoring. File order gives the same table every run. | Pilot with 8 workers: merge at the end 730 s (one run), merge as results arrive 634 s (`results/old_merge_at_end/`, `results/pilot/`). |
+| `merge_into` (Irene's in-place merge) | Its cost grows with the small table that arrives, not with the big total. | `scripts/analysis/bench_merge.py` |
+| Start method `fork` | A worker starts as a copy of the main process, with VADER already loaded. It is the fastest start on Linux. | `spawn` is used only for profiling (see Limitations). |
+| One thread per process | All the parallelism has to come from the workers. Extra library threads would fight for the same cores (Lecture 17). | `set_threads(1)` before the imports. |
+| 2 Slurm CPUs per worker | A Slurm CPU is a hardware thread; two of them are one physical core. Same rule for every version. | `jobs/submit_all.sh` |
+
+64 MiB is not the best size for 32 workers: Irene's control runs show that 16 MiB gives less idle
+time (see below). We kept 64 MiB so that every row of the results table uses the same setting.
+
+## How to run it
+
+Small test, from the repository folder with the environment active (`source .venv/bin/activate`).
+It must print `VALIDATION PASS`:
+
+```bash
+python scripts/run_sequential.py --input /home/pc36/data/yelp/sample_10k.json --n-reviews 2000 \
+    --output /tmp/seq.csv --results /tmp/r.csv
+python scripts/run_processes.py --input /home/pc36/data/yelp/sample_10k.json --n-reviews 2000 \
+    --workers 2 --output /tmp/proc.csv --results /tmp/r.csv --reference /tmp/seq.csv
+```
+
+Full file on the cluster, through the shared job:
+
+```bash
+export INPUT_JSON=/home/pc36/data/yelp/yelp_academic_dataset_review.json
+export OUT=results/final/processes
+
+# 1. Sequential baseline, 5 repetitions. The table of repetition 1 is the reference.
+DATASET=full REPS="1-5%1" EXTRA="" bash jobs/baseline_sequential.sh
+export REFERENCE_TABLE=$HOME/scratch/yelp_tables/job<id>/sequential_w1_rep1.csv
+
+# 2. The pool, one worker count at a time: 1, 2, 4, 8, 16, 32.
+DATASET=full VERSIONS=processes WORKER_LIST=1 REPS="1-5%1" EXTRA="" bash jobs/submit_all.sh
+
+# 3. Table and plot.
+python scripts/analysis/strong_scaling_comparison.py --dir results/final/processes
+```
+
+- Options of this version: `--batch-size` (bytes per piece, default 67108864) and `--start-method`.
+  Through the job: `EXTRA="--batch-size 16777216"`.
+- Queue: one user may have 8 jobs in the queue and every repetition is a job, so submit one worker
+  count, wait, then the next. The limit of 64 CPUs per user means 32 workers at most.
+- Time: about 37 min per repetition for the sequential version and 35 min for 1 worker; about 2 min
+  for 32 workers. The whole set is about 9 hours of fortran.
+- Submit when the node is quiet. Our first daytime runs (2 to 4 Dec, node load up to 480) differed
+  by up to 25% between repetitions and were not used (`results/final/processes/old/daytime/`).
+- Profile: `EXTRA="--profile python --start-method spawn"` with `REPS=1`. It writes no timing row.
+
 ## Results
 
 Full file (6,990,280 reviews), node fortran, 5 repetitions per row, median time. Every run was
@@ -77,6 +131,23 @@ early and wait for the slowest one. The idle share shows it: 0.2% with 1 worker,
 Irene's control runs confirm the cause: with 16 MiB pieces (about 9 per worker) the idle share
 at 32 workers falls from 19% to 6.5% in the weak-scaling runs.
 
+## Weak scaling (Irene's runs)
+
+Here every worker gets the same amount of work: 200,000 reviews per worker. If nothing got in the
+way, the time would stay at 61 s. Details in [weak_scaling.md](weak_scaling.md).
+
+| Workers | 1 | 2 | 4 | 8 | 16 | 32 |
+|---|---|---|---|---|---|---|
+| Reviews | 200,000 | 400,000 | 800,000 | 1,600,000 | 3,200,000 | 6,400,000 |
+| Time (s) | 61.1 | 73.6 | 82.4 | 84.6 | 97.0 | 96.0 |
+| Efficiency | 1.00 | 0.83 | 0.74 | 0.72 | 0.63 | 0.64 |
+| Idle share | 0.6% | 17.2% | 11.2% | 12.8% | 17.1% | 18.9% |
+
+The time grows from 61 s to 96 s for the same two reasons as above. The serial part grows with the
+problem (the merge goes from 0.1 s to 3.4 s, and the final table has more rows). And the workers
+wait for each other: the idle share is 11% to 19% as soon as there is more than one worker. With
+16 MiB pieces the 32-worker run takes 82.8 s instead of 96.0 s (efficiency 0.74).
+
 ## Where the time goes (profiling)
 
 We profiled the full file with 16 workers (job 43509, `results/final/processes/profiles/python/`).
@@ -90,6 +161,22 @@ We profiled the full file with 16 workers (job 43509, `results/final/processes/p
 So the work is CPU-bound Python. More disk speed would not help; more cores do. The profile ran
 with `--start-method spawn`, because with fork the workers inherit the profiler of the main process
 (Python 3.12) and stop with an error.
+
+## Limitations
+
+- The sequential baseline (job 42614, night of 5 Dec) and the pool runs (6 Dec, node load between
+  5 and 56) were measured in different sessions on the same node. The 1-worker pool comes out 4%
+  faster than the sequential script, so read the speedups as correct to a few percent, not more.
+- One repetition with 4 workers was an outlier (694.6 s against about 557 s). We report the median,
+  so it does not change the table.
+- The idle share is everything a worker does that is not reading or scoring: waiting for a piece,
+  waiting for the slowest worker, sending its result back.
+- The profile ran with `spawn`, not with the `fork` of the timed runs, and the profiler slows the
+  job a lot (14 min instead of 3). Use its percentages, not its seconds.
+- We could not test more than 32 workers (64 CPUs per user).
+- Memory: the largest process uses about 5 GB at every worker count (`/usr/bin/time -v`). The job
+  asks for 4 GB per worker, with a minimum of 8 GB.
+- The file was already in the page cache (`cache=warm`). A first read from disk would be slower.
 
 ## What we would change next
 

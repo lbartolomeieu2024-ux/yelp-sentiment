@@ -27,11 +27,12 @@ grows with the workers).
 5. [Cluster workflow: baseline and strong scaling](#cluster-workflow-baseline-and-strong-scaling)
 6. [Weak scaling](#weak-scaling)
 7. [Where the results are saved](#where-the-results-are-saved)
-8. [Correctness and validation](#correctness-and-validation)
-9. [Profiling](#profiling)
-10. [Local checks and optional diagnostics](#local-checks-and-optional-diagnostics)
-11. [Documentation index](#documentation-index)
-12. [Data and licence](#data-and-licence)
+8. [Analysis notebook](#analysis-notebook)
+9. [Correctness and validation](#correctness-and-validation)
+10. [Profiling](#profiling)
+11. [Local checks and optional diagnostics](#local-checks-and-optional-diagnostics)
+12. [Documentation index](#documentation-index)
+13. [Data and licence](#data-and-licence)
 
 ## Main results
 
@@ -54,8 +55,8 @@ The sequential baseline takes **2,191.5 s** (about 36.5 minutes).
 For Polars, "workers" are threads. A speedup slightly above the ideal at one or two workers
 comes from the baseline: the sequential and the parallel runs were measured in different job
 allocations on a shared node, and two sequential baselines exist (2,191.5 s and 2,104.4 s).
-Speedups computed against one or the other differ by about 4 %. The first is in
-`results/final/processes/` (job 42614) and the second in `results/final/polars/` (job 42442).
+Speedups computed against one or the other differ by about 4 %. See the notebook, section
+"Do the sequential baselines agree?".
 
 **Weak scaling** (200,000 reviews per worker; efficiency = time with one worker / time with
 `p` workers, 1 is ideal), at 32 workers: processes 0.64, Dask 0.65, Polars 0.03.
@@ -77,7 +78,9 @@ Speedups computed against one or the other differ by about 4 %. The first is in
   tasks did not remove the waiting, and smaller tasks (16 MiB) reduced it from 19 % to 6.5 %
   (weak scaling, 32 workers): the cause is uneven task times, not empty slots in the last round.
 
-The full explanation is in the documents listed in the [documentation index](#documentation-index).
+The full explanation, with figures, is in the notebook (see
+[Analysis notebook](#analysis-notebook)) and in the documents listed in the
+[documentation index](#documentation-index).
 
 ## How the pipeline works
 
@@ -119,6 +122,7 @@ jobs/                 Slurm scripts: run.sbatch (shared job), submit_all.sh, sub
                       baseline_sequential.sh, make_weak_inputs.sbatch
 tests/                unit tests of the shared code and of the analysis and validation tools
 docs/                 design notes, per-version documents and workflow guides
+notebooks/            analysis notebook that rebuilds every table and figure from the results
 results/final/        saved measurements, grouped by approach (see below)
 ```
 
@@ -259,6 +263,15 @@ log. Folders `old/` and `extra/` are excluded from the automatic strong-scaling 
 The [results index](results/final/README.md) lists the selected jobs of each campaign.
 
 Yelp input data and the large validation tables stay outside Git.
+
+## Analysis notebook
+
+`notebooks/results_analysis.ipynb` reads the timing files above and rebuilds, without running
+anything again, every table and figure used to compare the versions: strong scaling, Amdahl's
+law, time per stage, idle time, Dask against processes, weak scaling, the task-size control
+runs and the sequential baselines. Open it in Jupyter with the project's environment and
+choose *Run all*. After new results are added to the repository, update the repository
+(`git pull`) and run it again; it picks up the newest job of each configuration.
 
 ## Correctness and validation
 

@@ -1,26 +1,144 @@
 # Parallel Sentiment Analysis of Yelp Business Reviews
 
 Operating Systems and Parallel Computing group project at IE University.
-The project scores Yelp reviews with VADER and produces sentiment summaries
-for each business and month. Sequential, process-pool, Dask and Polars runners
-use the same arguments, timing structure and output validation.
 
-The shared runners, validation, profiling and comparison workflows are implemented.
-Saved cluster measurements are organised by approach under `results/final/`:
-`processes/`, `dask/`, `polars/`, and the shared `weak/` experiment. See the
-[results index](results/final/README.md) for selected jobs, pending reruns and
-the common folder layout. Extra handover material is retained in `extra/`.
+The project scores about 7 million Yelp reviews with the VADER sentiment model and
+summarises the sentiment of each business month by month. The same computation is
+implemented four times, so that the only thing that changes between runs is the way the
+work is executed:
+
+| Version | How the work is shared | Script |
+|---|---|---|
+| **Sequential** | One process does everything (the baseline) | `scripts/run_sequential.py` |
+| **Processes** | A pool of worker processes, each reading byte ranges of the JSON file | `scripts/run_processes.py` |
+| **Dask** | A scheduler sends one Parquet file at a time to worker processes | `scripts/run_dask.py` |
+| **Polars** | A table library with its own threads; VADER still runs in Python | `scripts/run_polars.py` |
+
+All four use the same arguments, the same stage timers and the same output validation, and
+they are compared in strong scaling (fixed problem, more workers) and weak scaling (problem
+grows with the workers).
+
+## Contents
+
+1. [Main results](#main-results)
+2. [How the pipeline works](#how-the-pipeline-works)
+3. [Repository layout](#repository-layout)
+4. [Setup and inputs](#setup-and-inputs)
+5. [Cluster workflow: baseline and strong scaling](#cluster-workflow-baseline-and-strong-scaling)
+6. [Weak scaling](#weak-scaling)
+7. [Where the results are saved](#where-the-results-are-saved)
+8. [Correctness and validation](#correctness-and-validation)
+9. [Profiling](#profiling)
+10. [Local checks and optional diagnostics](#local-checks-and-optional-diagnostics)
+11. [Documentation index](#documentation-index)
+12. [Data and licence](#data-and-licence)
+
+## Main results
+
+All measurements were taken on one cluster node (`fortran`) with the full dataset of
+6,990,280 reviews. Every number is the median of five repetitions, and every output was
+validated against the sequential result before its timing was saved.
+The sequential baseline takes **2,191.5 s** (about 36.5 minutes).
+
+**Strong scaling** (fixed problem; speedup = sequential time / parallel time):
+
+| Workers | Processes: time (s) | Speedup | Efficiency | Dask: time (s) | Speedup | Efficiency | Polars: time (s) | Speedup |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 2,108.7 | 1.04 | 104 % | 2,202.8 | 0.99 | 99 % | 2,070.0 | 1.06 |
+| 2 | 1,070.2 | 2.05 | 102 % | 1,204.0 | 1.82 | 91 % | 2,070.2 | 1.06 |
+| 4 | 557.0 | 3.93 | 98 % | 626.6 | 3.50 | 87 % | 2,082.6 | 1.05 |
+| 8 | 298.4 | 7.34 | 92 % | 310.2 | 7.06 | 88 % | 2,112.4 | 1.04 |
+| 16 | 176.6 | 12.41 | 78 % | 175.8 | 12.47 | 78 % | 2,118.3 | 1.04 |
+| 32 | 102.5 | 21.39 | 67 % | 103.3 | 21.21 | 66 % | 2,111.5 | 1.04 |
+
+For Polars, "workers" are threads. A speedup slightly above the ideal at one or two workers
+comes from the baseline: the sequential and the parallel runs were measured in different job
+allocations on a shared node, and two sequential baselines exist (2,191.5 s and 2,104.4 s).
+Speedups computed against one or the other differ by about 4 %. The first is in
+`results/final/processes/` (job 42614) and the second in `results/final/polars/` (job 42442).
+
+**Weak scaling** (200,000 reviews per worker; efficiency = time with one worker / time with
+`p` workers, 1 is ideal), at 32 workers: processes 0.64, Dask 0.65, Polars 0.03.
+
+**What the results show**
+
+- **VADER is the bottleneck, and it runs in pure Python.** Python threads cannot score
+  reviews in parallel (the global interpreter lock), so Polars, whose reading and grouping are
+  fast but which calls Python VADER once per review, stays between 1.04 and 1.06 times the
+  sequential speed at any thread count. Processes and Dask use separate processes and scale.
+- **Processes and Dask reach the same speed from 16 workers.** At 32 workers both are about 21
+  times faster than the sequential run (about 66-67 % efficiency). Dask is about 12 % slower
+  than the pool at 2 and 4 workers.
+- **Amdahl's law explains the ceiling.** Building and writing the final table (about 23 s,
+  1.05 % of the sequential run) is done by one process, so no number of workers can exceed
+  about 24 times at 32 workers. The measured serial fraction at 32 workers is about 1.6 %.
+- **The rest of the loss is workers waiting for each other.** At 32 workers the workers are
+  idle 14 % (processes) and 18 % (Dask) of the compute stage. Control runs with equal-sized
+  tasks did not remove the waiting, and smaller tasks (16 MiB) reduced it from 19 % to 6.5 %
+  (weak scaling, 32 workers): the cause is uneven task times, not empty slots in the last round.
+
+The full explanation is in the documents listed in the [documentation index](#documentation-index).
+
+## How the pipeline works
+
+```text
+reviews (JSON lines or Parquet)
+   -> read in batches                          src/reader.py
+   -> score each review with VADER             src/sentiment.py   (compound score in [-1, 1])
+   -> count per (business, month)              src/aggregate.py   (six counters per key)
+   -> merge the partial tables of the workers  src/aggregate.py   (counts and sums, never means)
+   -> final table (shares and means)           src/aggregate.py   (to_table)
+   -> check against the sequential result      src/validation.py
+   -> write the CSV and the timing row         src/run_common.py, src/io_utils.py
+```
+
+- A review is **negative** when its VADER compound score is at most -0.05, **positive** when
+  it is at least 0.05, and **neutral** otherwise.
+- Each (business, month) keeps six counters: reviews, positive, neutral, negative, sum of
+  compound scores, and how many times VADER agrees with the star rating. Counters add up
+  across workers, which is why every version produces exactly the same table.
+- The output has one row per (business, month) with `n_reviews`, `share_pos`, `share_neu`,
+  `share_neg`, `mean_compound` and `agreement`.
+- Every run times its stages: `startup` (outside the elapsed time), `compute` (read, score and
+  merge as results arrive), `to_table` and `write`. The elapsed time is compute + table +
+  write. Workers' idle time is measured for processes and Dask.
+
+## Repository layout
+
+```text
+src/                  shared code: reading, scoring, aggregation, timing, validation, I/O
+scripts/
+  run_sequential.py   the four versions (plus run_template.py as a base for a new one)
+  run_processes.py
+  run_dask.py
+  run_polars.py
+  analysis/           strong_scaling_all.py, strong_scaling_comparison.py,
+                      weak_scaling_comparison.py, bench_merge.py
+  validation/         preflight_dask.py (optional checks before a Dask experiment)
+jobs/                 Slurm scripts: run.sbatch (shared job), submit_all.sh, submit_weak.sh,
+                      baseline_sequential.sh, make_weak_inputs.sbatch
+tests/                unit tests of the shared code and of the analysis and validation tools
+docs/                 design notes, per-version documents and workflow guides
+results/final/        saved measurements, grouped by approach (see below)
+```
+
+`scripts/old/` and `jobs/old/` hold historical implementations that are outside the current
+workflow.
 
 ## Setup and inputs
 
-Use Linux or WSL on Windows (shared CSV writing uses Linux file locks).
-From the repository folder:
+Use Linux or WSL on Windows (the shared CSV writing uses Linux file locks). From the
+repository folder:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
+
+The environment uses Python 3.12. This matters for Dask: VADER scores are sums of floating
+point numbers, and sequential references and parallel runs must be produced with the same
+Python version to be compared exactly.
 
 Data is outside Git. On the cluster the shared job defaults to:
 
@@ -29,16 +147,18 @@ Data is outside Git. On the cluster the shared job defaults to:
 | Full, default | `~/data/yelp/yelp_academic_dataset_review.json` | `~/data/yelp/parquet_64/` |
 | `DATASET=sample` | `~/data/yelp/sample_10k.json` | `~/data/yelp/sample_10k_parquet/` |
 
-JSON and Parquet must contain the same reviews. The prepared sample contains
-10,000 reviews; it is useful for local debugging, not final speedup claims.
-Input preparation and conversion are outside benchmark timings. Custom paths
-can be supplied through `INPUT_JSON` and `INPUT_PARQUET`. Leave `N_REVIEWS`
-unset to process the entire selected input.
+JSON and Parquet must contain the same reviews. The prepared sample contains 10,000
+reviews; it is useful for local debugging, not for final speedup claims. Input preparation and
+conversion are outside benchmark timings. Custom paths can be supplied through `INPUT_JSON`
+and `INPUT_PARQUET`. Leave `N_REVIEWS` unset to process the entire selected input.
+
+On the cluster, a Slurm CPU is a hardware thread, so a job with `W` workers requests `2 x W`
+CPUs. The shared job runs on the `cpu` partition, node `fortran`, with a three-hour limit.
 
 ## Cluster workflow: baseline and strong scaling
 
-Run commands from the repository folder on the cluster. First create the
-sequential correctness reference:
+Run commands from the repository folder on the cluster. First create the sequential
+correctness reference:
 
 ```bash
 bash jobs/baseline_sequential.sh
@@ -53,13 +173,13 @@ WORKER_LIST="1 2 4 8 16 32" bash jobs/submit_all.sh
 ```
 
 These commands submit five sequential measurements with one worker, plus five measurements
-for each parallel method at 1, 2, 4, 8, 16 and 32 workers. All use `jobs/run.sbatch`.
-The correctness reference can be a single run; the timing baseline needs five.
-Submission does not guarantee all jobs finish successfully: inspect their logs.
+for each parallel method at 1, 2, 4, 8, 16 and 32 workers. All use `jobs/run.sbatch`. The
+correctness reference can be a single run; the timing baseline needs five. Submission does not
+guarantee that all jobs finish successfully: inspect their logs.
 
-For a sample experiment, set `export DATASET=sample` before creating its reference
-and before submission. Never use a sample reference to validate full data.
-To submit only one method or a smaller worker range:
+For a sample experiment, set `export DATASET=sample` before creating its reference and before
+submission. Never use a sample reference to validate full data. To submit only one method or
+a smaller worker range:
 
 ```bash
 OUT=results/final/polars VERSIONS=polars WORKER_LIST="1 2 4" bash jobs/submit_all.sh
@@ -75,30 +195,29 @@ python scripts/analysis/strong_scaling_comparison.py --dir results/final/polars
 python scripts/analysis/strong_scaling_comparison.py --dir results/final/polars/sample
 ```
 
-Strong scaling keeps the reviews fixed and increases workers. The analysis reads
-saved results; it never reruns scoring. It selects the latest submission per
-configuration and reports median, minimum, maximum and repetition count. Missing
-repetitions are flagged, not filled from older submissions. Speedup is the
-sequential median divided by the parallel median. Jobs with no saved timing CSV
-cannot be detected by the analysis; check failed-job logs. Use `--runs` with specific
-file patterns to select historical jobs. See [comparison details](docs/comparison.md).
+Strong scaling keeps the reviews fixed and increases workers. The analysis reads saved
+results; it never reruns scoring. It selects the latest submission per configuration and
+reports median, minimum, maximum and repetition count. Missing repetitions are flagged, not
+filled from older submissions. Speedup is the sequential median divided by the parallel
+median. Jobs with no saved timing CSV cannot be detected by the analysis; check failed-job
+logs. Use `--runs` with specific file patterns to select historical jobs. See
+[comparison details](docs/comparison.md).
 
 ## Weak scaling
 
-Weak scaling increases reviews with workers (default final experiment: 200,000
-reviews per worker). Prepare the matching JSON/Parquet inputs once, then reuse them.
-The preparation runs Python through Slurm to allocate resources; it does not
-benchmark the sentiment runners.
+Weak scaling increases reviews with workers (default final experiment: 200,000 reviews per
+worker). Prepare the matching JSON/Parquet inputs once, then reuse them. The preparation runs
+Python through Slurm to allocate resources; it does not benchmark the sentiment runners.
 
 ```bash
 FULL=$HOME/data/yelp/yelp_academic_dataset_review.json DATA=$HOME/data/yelp/weak \
   OUT=results/final/weak N_PER_WORKER=200000 sbatch jobs/make_weak_inputs.sbatch
 ```
 
-After preparation, create sequential references for each input size and store
-them as `sequential_n<reviews>.csv` in a reference directory. The reference runs
-use `baseline_sequential.sh` with `INPUT_JSON` pointing to each prepared JSON.
-Then submit the weak experiment and, after completion, analyze it:
+After preparation, create sequential references for each input size and store them as
+`sequential_n<reviews>.csv` in a reference directory. The reference runs use
+`baseline_sequential.sh` with `INPUT_JSON` pointing to each prepared JSON. Then submit the
+weak experiment and, after completion, analyze it:
 
 ```bash
 DATA=$HOME/data/yelp/weak OUT_ROOT=results/final/weak N_PER_WORKER=200000 \
@@ -109,27 +228,47 @@ python scripts/analysis/weak_scaling_comparison.py
 The weak launcher submits what fits its queue limit; rerun it to submit remaining
 configurations. See [weak-scaling inputs, queue settings and metrics](docs/weak_scaling.md).
 
-## Outputs, correctness and profiling
+## Where the results are saved
+
+Results are grouped by approach under `results/final/`:
 
 ```text
 results/final/
-  timings/job<id>/<version>_w<workers>_rep<rep>.csv
-  profiles/python/job<id>/<version>_w<workers>_rep<rep>/
-  profiles/syscalls/job<id>/<version>_w<workers>_rep<rep>/
-  summaries/strong_scaling_table.csv
-  summaries/strong_scaling_plot.png
+  processes/   fixed-size process-pool measurements, sample profiles
+  dask/        fixed-size Dask measurements; the final campaign is in the python312_* folder
+  polars/      fixed-size Polars measurements and its paired sequential baseline
+  weak/        weak scaling for all approaches (inputs, submissions, n<reviews>/ folders)
+  strong_scaling/   combined strong-scaling table, overheads and figure of all approaches
 ```
 
-Sample runs use `results/final/sample/`; weak runs use
-`results/final/weak/n<reviews>/`. Sentiment summary CSVs remain outside Git at
-`~/scratch/yelp_tables/job<id>/` (override with `TABLE_ROOT`). Their paths appear
-in the Slurm log. Old saved files are not moved automatically.
+Inside an approach folder the layout is:
 
-Every candidate runner calls `src/validation.py` after writing its summary.
-It matches business/month groups to the sequential reference, checks counts and
-shares exactly, and allows only tiny differences in mean sentiment. Validation
-failure prevents a timing row from being recorded. Callers must select a reference
-for the same reviews; matching review counts alone cannot prove input identity.
+```text
+<approach>/
+  README.md
+  timings/job<id>/<version>_w<workers>_rep<rep>.csv   one timing row per repetition
+  slurm_logs/                                         job logs
+  sample/timings/, sample/profiles/{python,syscalls}/ small-input runs and profiles
+  summaries/                                          derived tables and figures
+  old/, extra/                                        earlier campaigns and handover material
+```
+
+Weak runs use `results/final/weak/n<reviews>/`. Sentiment summary CSVs stay outside Git at
+`~/scratch/yelp_tables/job<id>/` (override with `TABLE_ROOT`); their paths appear in the Slurm
+log. Folders `old/` and `extra/` are excluded from the automatic strong-scaling analysis.
+The [results index](results/final/README.md) lists the selected jobs of each campaign.
+
+Yelp input data and the large validation tables stay outside Git.
+
+## Correctness and validation
+
+Every candidate runner calls `src/validation.py` after writing its summary. It matches
+business/month groups to the sequential reference, checks counts and shares exactly, and
+allows only tiny differences in mean sentiment. Validation failure prevents a timing row from
+being recorded. Callers must select a reference for the same reviews; matching review counts
+alone cannot prove input identity.
+
+## Profiling
 
 To profile a single method instead of collecting benchmark timings:
 
@@ -139,26 +278,25 @@ VERSIONS=dask WORKER_LIST=4 REPS=1 EXTRA="--profile python" bash jobs/submit_all
 VERSIONS=dask WORKER_LIST=4 REPS=1 EXTRA="--profile syscalls" bash jobs/submit_all.sh
 ```
 
-Python mode uses cProfile for separate stage files. Syscall mode uses strace to
-follow the driver, workers and threads, assigning calls to marked stages and
-writing a CSV summary per stage. Choose one mode per run. Syscall mode requires
-Linux/WSL and strace (`sudo apt install strace` on Ubuntu); tracing must be allowed
-on the cluster. A bare `--profile` still selects Python for older commands.
+Python mode uses cProfile for separate stage files. Syscall mode uses strace to follow the
+driver, workers and threads, assigning calls to marked stages and writing a CSV summary per
+stage. Choose one mode per run. Syscall mode requires Linux/WSL and strace (`sudo apt install
+strace` on Ubuntu); tracing must be allowed on the cluster. A bare `--profile` still selects
+Python for older commands. The process-pool profile needs `--start-method spawn`, because the
+default `fork` method fails under Python 3.12 when profiling.
 
-Neither mode produces benchmark timing rows; both write and validate the sentiment
-table. Syscall summaries show counts, errors and summed traced duration, not human
-elapsed time. Warm-up, validation and other unmarked work are excluded. Tracing
-adds substantial overhead, so start with the sample. `/usr/bin/time -v` separately
-records whole-process resource statistics, including profiling overhead. Neither
-mode explains individual Rust operations. See [profiling details](docs/profiling.md).
+Neither mode produces benchmark timing rows; both write and validate the sentiment table.
+Syscall summaries show counts, errors and summed traced duration, not human elapsed time.
+Warm-up, validation and other unmarked work are excluded. Tracing adds substantial overhead,
+so start with the sample. `/usr/bin/time -v` separately records whole-process resource
+statistics, including profiling overhead. Neither mode explains individual Rust operations.
+See [profiling details](docs/profiling.md).
 
-Timings use elapsed human time: startup is reported separately, and total elapsed
-is compute + table + write. Synthetic warm-up is outside timing/profiling; worker
-readiness is prepared before compute. Overlapping parallel reading/scoring are
-not reported as invented elapsed subdivisions. Polars still calls Python VADER
-once per review through `map_elements`; reading/grouping improvements do not
-imply parallel VADER scoring. A future pandas/Polars comparison must run both
-in the same job, on the same node/CPUs, at least five times each.
+Timings use elapsed human time: startup is reported separately, and total elapsed is compute
++ table + write. Synthetic warm-up is outside timing and profiling; worker readiness is
+prepared before compute. Overlapping parallel reading and scoring are not reported as
+invented elapsed subdivisions. Polars still calls Python VADER once per review through
+`map_elements`; reading and grouping improvements do not imply parallel VADER scoring.
 
 ## Local checks and optional diagnostics
 
@@ -173,14 +311,38 @@ python scripts/run_processes.py --input /path/sample_10k.json --workers 4 \
 python -m pytest -q
 ```
 
-10k reviews are a reasonable debugging size for four cores, but Python VADER and
-worker startup still take time. Small inputs help find parsing, scoring, grouping
-and validation errors; they may miss full-data memory or cluster-specific issues.
+10k reviews are a reasonable debugging size for four cores, but Python VADER and worker
+startup still take time. Small inputs help find parsing, scoring, grouping and validation
+errors; they may miss full-data memory or cluster-specific issues.
 
-- `scripts/validation/preflight_dask.py`: optional dependency, input and small-run
-  checks before a cluster experiment; not called by benchmark jobs. See [Dask notes](docs/member_e_dask.md).
-- `scripts/analysis/bench_merge.py`: synthetic benchmark comparing copying a merged
-  table with updating it in place. It checks matching results, without reading
-  Yelp reviews or running VADER. It is not part of strong/weak scaling.
-- `scripts/run_template.py`: structure for adding another comparable runner.
-- `scripts/old/` and `jobs/old/`: historical implementations, outside the current workflow.
+- `scripts/validation/preflight_dask.py`: optional dependency, input and small-run checks
+  before a cluster experiment; not called by benchmark jobs.
+- `scripts/analysis/bench_merge.py`: synthetic benchmark comparing copying a merged table
+  with updating it in place. It checks matching results, without reading Yelp reviews or
+  running VADER. It is not part of strong or weak scaling.
+- `scripts/run_template.py`: structure for adding another comparable runner; see
+  [how to add a version](docs/how_to_add_a_version.md).
+
+## Documentation index
+
+| Document | What it covers |
+|---|---|
+| [docs/comparison.md](docs/comparison.md) | How saved runs are selected and compared |
+| [docs/processes.md](docs/processes.md) | The process-pool version: design decisions, how to run it, results and limitations |
+| [docs/member_e_dask.md](docs/member_e_dask.md) | The Dask version: implementation and how to run it on the cluster |
+| [docs/member_e_python312_results.md](docs/member_e_python312_results.md) | The validated Dask campaign under Python 3.12 |
+| [docs/polars.md](docs/polars.md) | The Polars version: design, inputs and limitations |
+| [docs/weak_scaling.md](docs/weak_scaling.md) | Weak-scaling inputs, queue settings and metrics |
+| [docs/profiling.md](docs/profiling.md) | The two profiling modes |
+| [docs/profiling_sample.md](docs/profiling_sample.md) | Sequential baseline and profiling on a sample |
+| [docs/how_to_add_a_version.md](docs/how_to_add_a_version.md) | Adding a new version to the comparison |
+| [docs/license.md](docs/license.md) | Dataset licence review |
+| [results/final/README.md](results/final/README.md) | Index of the saved campaigns |
+
+## Data and licence
+
+The reviews come from the Yelp Open Dataset, which is used here for an academic course
+project under its Dataset User Agreement. The data and the files derived from it (samples,
+Parquet, per-review scores) are not part of this repository and must not be published: only
+aggregated tables and figures are. See [docs/license.md](docs/license.md) for the rules that
+the project follows.

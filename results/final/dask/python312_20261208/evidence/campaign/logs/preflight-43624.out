@@ -1,0 +1,37 @@
+{
+  "python": "3.12.15",
+  "build": "3.12.15 (main, Oct  6 2026, 23:50:18) [GCC 15.3.0]",
+  "versions": {
+    "dask": "2026.8.0",
+    "distributed": "2026.8.0",
+    "pyarrow": "25.0.0",
+    "polars": "2.0.0",
+    "vaderSentiment": "3.3.2"
+  },
+  "vader_sha256": {
+    "vaderSentiment.py": "25cd814d23000b41c0e242d99960832c6620b3f1b844469173404500ce63206b",
+    "vader_lexicon.txt": "1ec9c6e9ee19aade328f8beb393a6afa71a5bb3acf7d3cc22d4ef568df374bf5",
+    "emoji_utf8_lexicon.txt": "b8d54223ae1ce22a3e12c1f745316b71678c328eb5f5d3063a842f37cfbe2823"
+  }
+}
+PASS: driver and spawned workers use the recorded Python 3.12 environment.
+VALIDATION PASS: /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/disputed_python312.csv matches /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/disputed_reference.csv (1 business/month groups)
+SAMPLE SHA256: 7c4d7277a27e5541db3e2ad331c28b874f8a629a8a6d9aef2e7b77cafc9ff804
+PASS: disputed review matches the sequential reference; matching 10k Parquet prepared.
+output=/home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/preflight_tables/job43624/dask_w1_rep1.csv reference=/home/pc44/scratch/yelp_tables/job42419/sequential_w1_rep1.csv
+dataset=sample input=/home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample_parquet n_reviews=10000 profile=off
+timings=/home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/preflight/timings/job43624/dask_w1_rep1.csv
+job=43624 version=dask rep=1 workers=1 cpus=8 node=fortran | load: 32.55 30.87 21.35 33/5273 2607335
+Dask ready: workers=1, memory_limit=3072MiB, max_in_flight=2
+VALIDATION PASS: /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/preflight_tables/job43624/dask_w1_rep1.csv matches /home/pc44/scratch/yelp_tables/job42419/sequential_w1_rep1.csv (9961 business/month groups)
+dask | 10000 reviews | workers 1 | startup 0.66s | compute 3.049s | table 0.008s | write 0.016s | total 3.074s | merge 0.003s | idle 0.0s | node load 32.59
+load after: 32.59 30.90 21.41 34/5267 2607369
+output=/home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/preflight_tables/job43624/dask_w4_rep1.csv reference=/home/pc44/scratch/yelp_tables/job42419/sequential_w1_rep1.csv
+dataset=sample input=/home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample_parquet n_reviews=10000 profile=off
+timings=/home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/preflight/timings/job43624/dask_w4_rep1.csv
+job=43624 version=dask rep=1 workers=4 cpus=8 node=fortran | load: 32.59 30.90 21.41 35/5267 2607380
+Dask ready: workers=4, memory_limit=3072MiB, max_in_flight=8
+VALIDATION PASS: /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/preflight_tables/job43624/dask_w4_rep1.csv matches /home/pc44/scratch/yelp_tables/job42419/sequential_w1_rep1.csv (9961 business/month groups)
+dask | 10000 reviews | workers 4 | startup 0.66s | compute 0.874s | table 0.009s | write 0.017s | total 0.900s | merge 0.002s | idle 0.3s | node load 32.59
+load after: 32.59 30.90 21.41 34/5267 2607464
+QUEUED: phase=1, job=43625

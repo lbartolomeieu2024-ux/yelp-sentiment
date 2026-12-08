@@ -1,0 +1,4 @@
+full_reference=/home/pc44/scratch/yelp_tables/job41564/sequential_w1_rep1.csv
+sample_reference=/home/pc44/scratch/yelp_tables/job42419/sequential_w1_rep1.csv
+python=/home/pc44/yelp-sentiment/.venv/bin/python
+first_full_start=now

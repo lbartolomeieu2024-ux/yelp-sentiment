@@ -1,0 +1,23 @@
+	Command being timed: ".venv/bin/python scripts/run_dask.py --input /home/pc36/data/yelp/parquet_64 --workers 16 --n-reviews 6990280 --repetition 4 --cache warm --reference /home/pc44/scratch/yelp_tables/job41564/sequential_w1_rep1.csv --output /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/tables/job43740/dask_w16_rep4.csv --results /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/w16/timings/job43740/dask_w16_rep4.csv --batch-rows 4096 --memory-limit 3072MiB"
+	User time (seconds): 2445.80
+	System time (seconds): 15.58
+	Percent of CPU this job got: 1211%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 3:23.19
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 5084248
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 4
+	Minor (reclaiming a frame) page faults: 4254133
+	Voluntary context switches: 2442154
+	Involuntary context switches: 5988
+	Swaps: 0
+	File system inputs: 32
+	File system outputs: 412816
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

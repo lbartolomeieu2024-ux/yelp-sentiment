@@ -1,0 +1,375 @@
+PASS: 1 workers, five results recorded after sequential validation.
+PASS: 2 workers, five results recorded after sequential validation.
+PASS: 4 workers, five results recorded after sequential validation.
+PASS: 8 workers, five results recorded after sequential validation.
+PASS: 16 workers, five results recorded after sequential validation.
+PASS: 32 workers, five results recorded after sequential validation.
+output=/home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample_tables/job43750/dask_w4_rep1.csv reference=/home/pc44/scratch/yelp_tables/job42419/sequential_w1_rep1.csv
+dataset=sample input=/home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample_parquet n_reviews=10000 profile=python
+profiles=/home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/python/job43750/dask_w4_rep1
+job=43750 version=dask rep=1 workers=4 cpus=8 node=fortran | load: 13.20 18.29 16.14 3/5238 2797692
+Dask ready: workers=4, memory_limit=3072MiB, max_in_flight=8
+VALIDATION PASS: /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample_tables/job43750/dask_w4_rep1.csv matches /home/pc44/scratch/yelp_tables/job42419/sequential_w1_rep1.csv (9961 business/month groups)
+
+PROFILE compute: /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/python/job43750/dask_w4_rep1/compute.prof
+Tue Dec  8 03:36:34 2026    /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/python/job43750/dask_w4_rep1/compute.prof
+
+         420720 function calls (407174 primitive calls) in 5.063 seconds
+
+   Ordered by: internal time
+   List reduced from 1114 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      503    2.905    0.006    2.905    0.006 {built-in method time.sleep}
+     2503    1.762    0.001    1.762    0.001 {method 'poll' of 'select.epoll' objects}
+  250/192    0.146    0.001    0.146    0.001 {method 'acquire' of '_thread.lock' objects}
+      102    0.014    0.000    0.014    0.000 {method 'readlines' of '_io._IOBase' objects}
+ 2504/410    0.013    0.000    2.047    0.005 base_events.py:1922(_run_once)
+8693/8266    0.005    0.000    0.216    0.000 {method 'run' of '_contextvars.Context' objects}
+      112    0.005    0.000    0.005    0.000 {built-in method _pickle.loads}
+     6494    0.004    0.000    0.008    0.000 base_events.py:818(_call_soon)
+     2503    0.004    0.000    4.369    0.002 selectors.py:451(select)
+     8358    0.004    0.000    0.005    0.000 events.py:36(__init__)
+8403/1592    0.004    0.000    0.043    0.000 events.py:86(_run)
+    34262    0.004    0.000    0.006    0.000 {built-in method builtins.isinstance}
+     3631    0.004    0.000    0.035    0.000 ioloop.py:750(_run_callback)
+      102    0.003    0.000    0.005    0.000 _common.py:597(run)
+     6414    0.003    0.000    0.012    0.000 base_events.py:789(call_soon)
+
+
+Tue Dec  8 03:36:34 2026    /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/python/job43750/dask_w4_rep1/compute.prof
+
+         420720 function calls (407174 primitive calls) in 5.063 seconds
+
+   Ordered by: cumulative time
+   List reduced from 1114 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+     2503    0.004    0.000    4.369    0.002 selectors.py:451(select)
+      503    2.905    0.006    2.905    0.006 {built-in method time.sleep}
+ 2504/410    0.013    0.000    2.047    0.005 base_events.py:1922(_run_once)
+     2503    1.762    0.001    1.762    0.001 {method 'poll' of 'select.epoll' objects}
+        1    0.000    0.000    1.031    1.031 run_dask.py:134(run_engine)
+        1    0.000    0.000    1.027    1.027 dask_checks.py:57(consume_parts)
+    74/72    0.000    0.000    0.430    0.006 threading.py:323(wait)
+8693/8266    0.005    0.000    0.216    0.000 {method 'run' of '_contextvars.Context' objects}
+  250/192    0.146    0.001    0.146    0.001 {method 'acquire' of '_thread.lock' objects}
+     1602    0.001    0.000    0.072    0.000 ioloop.py:941(_run)
+8403/1592    0.004    0.000    0.043    0.000 events.py:86(_run)
+       51    0.001    0.000    0.036    0.001 system_monitor.py:152(update)
+     3631    0.004    0.000    0.035    0.000 ioloop.py:750(_run_callback)
+      182    0.000    0.000    0.033    0.000 asyncio.py:206(_handle_events)
+  209/198    0.001    0.000    0.028    0.000 core.py:706(_handle_comm)
+
+
+
+PROFILE merge: /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/python/job43750/dask_w4_rep1/merge.prof
+Tue Dec  8 03:36:34 2026    /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/python/job43750/dask_w4_rep1/merge.prof
+
+         10104 function calls in 0.005 seconds
+
+   Ordered by: internal time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       16    0.003    0.000    0.005    0.000 aggregate.py:128(merge_into)
+     9976    0.001    0.000    0.001    0.000 {method 'get' of 'dict' objects}
+       16    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+       32    0.000    0.000    0.000    0.000 {built-in method time.perf_counter}
+       16    0.000    0.000    0.000    0.000 contextlib.py:141(__exit__)
+       16    0.000    0.000    0.000    0.000 timing.py:31(stage)
+       16    0.000    0.000    0.000    0.000 {built-in method builtins.next}
+       16    0.000    0.000    0.000    0.000 {method 'items' of 'dict' objects}
+
+
+Tue Dec  8 03:36:34 2026    /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/python/job43750/dask_w4_rep1/merge.prof
+
+         10104 function calls in 0.005 seconds
+
+   Ordered by: cumulative time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       16    0.003    0.000    0.005    0.000 aggregate.py:128(merge_into)
+     9976    0.001    0.000    0.001    0.000 {method 'get' of 'dict' objects}
+       16    0.000    0.000    0.000    0.000 contextlib.py:141(__exit__)
+       16    0.000    0.000    0.000    0.000 {built-in method builtins.next}
+       16    0.000    0.000    0.000    0.000 timing.py:31(stage)
+       16    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+       32    0.000    0.000    0.000    0.000 {built-in method time.perf_counter}
+       16    0.000    0.000    0.000    0.000 {method 'items' of 'dict' objects}
+
+
+
+PROFILE read: /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/python/job43750/dask_w4_rep1/read.prof
+Tue Dec  8 03:36:34 2026    /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/python/job43750/dask_w4_rep1/read.prof
+
+         66860 function calls (40308 primitive calls) in 0.269 seconds
+
+   Ordered by: internal time
+   List reduced from 493 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+    10016    0.232    0.000    0.232    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+2554/1270    0.007    0.000    0.007    0.000 run_dask.py:63(read_part)
+20096/5557    0.007    0.000    0.078    0.000 {built-in method builtins.next}
+       16    0.004    0.000    0.005    0.000 core.py:314(__init__)
+10046/746    0.002    0.000    0.019    0.000 timing.py:31(stage)
+10035/10024    0.002    0.000    0.238    0.000 contextlib.py:141(__exit__)
+    55/19    0.001    0.000    0.001    0.000 {method 'poll' of 'select.epoll' objects}
+    16/10    0.001    0.000    0.001    0.000 {method 'readlines' of '_io._IOBase' objects}
+    23/15    0.001    0.000    0.001    0.000 {built-in method _io.open}
+       16    0.001    0.000    0.001    0.000 fs.py:130(_resolve_filesystem_and_path)
+   295/20    0.001    0.000    0.001    0.000 profile.py:130(process)
+        2    0.000    0.000    0.000    0.000 {built-in method _pickle.dumps}
+    58/10    0.000    0.000    0.004    0.000 base_events.py:1922(_run_once)
+    341/5    0.000    0.000    0.001    0.000 utils.py:777(__call__)
+    37/33    0.000    0.000    0.003    0.000 ioloop.py:941(_run)
+
+
+Tue Dec  8 03:36:34 2026    /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/python/job43750/dask_w4_rep1/read.prof
+
+         66860 function calls (40308 primitive calls) in 0.269 seconds
+
+   Ordered by: cumulative time
+   List reduced from 493 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+10035/10024    0.002    0.000    0.238    0.000 contextlib.py:141(__exit__)
+    10016    0.232    0.000    0.232    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+20096/5557    0.007    0.000    0.078    0.000 {built-in method builtins.next}
+10046/746    0.002    0.000    0.019    0.000 timing.py:31(stage)
+  186/109    0.000    0.000    0.012    0.000 {method 'run' of '_contextvars.Context' objects}
+   177/87    0.000    0.000    0.010    0.000 events.py:86(_run)
+2554/1270    0.007    0.000    0.007    0.000 run_dask.py:63(read_part)
+      8/4    0.000    0.000    0.006    0.002 tcp.py:260(write)
+       16    0.004    0.000    0.005    0.000 core.py:314(__init__)
+        4    0.000    0.000    0.004    0.001 core.py:706(_handle_comm)
+      8/4    0.000    0.000    0.004    0.001 iostream.py:503(write)
+    58/10    0.000    0.000    0.004    0.000 base_events.py:1922(_run_once)
+       13    0.000    0.000    0.003    0.000 tcp.py:215(read)
+    37/33    0.000    0.000    0.003    0.000 ioloop.py:941(_run)
+   106/52    0.000    0.000    0.003    0.000 linecache.py:26(getline)
+
+
+
+PROFILE score: /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/python/job43750/dask_w4_rep1/score.prof
+Tue Dec  8 03:36:34 2026    /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/python/job43750/dask_w4_rep1/score.prof
+
+         74585080 function calls (73612184 primitive calls) in 17.437 seconds
+
+   Ordered by: internal time
+   List reduced from 656 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+231607/174611    5.708    0.000    6.690    0.000 vaderSentiment.py:400(_negation_check)
+ 62516976    4.765    0.000    4.765    0.000 {method 'lower' of 'str' objects}
+    75627    2.018    0.000    3.198    0.000 vaderSentiment.py:347(_special_idioms_check)
+1033179/209046    0.978    0.000    3.615    0.000 vaderSentiment.py:277(sentiment_valence)
+10027/125    0.737    0.000    0.171    0.001 vaderSentiment.py:232(polarity_scores)
+    10000    0.368    0.000    0.730    0.000 vaderSentiment.py:331(_but_check)
+   230042    0.346    0.000    0.403    0.000 vaderSentiment.py:84(negated)
+    10032    0.255    0.000    0.255    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+  1054081    0.251    0.000    0.427    0.000 vaderSentiment.py:170(_strip_punc_if_word)
+  2275686    0.147    0.000    0.147    0.000 {built-in method builtins.len}
+   673592    0.132    0.000    0.132    0.000 {method 'index' of 'list' objects}
+  1064361    0.119    0.000    0.119    0.000 {method 'strip' of 'str' objects}
+   524972    0.116    0.000    0.116    0.000 {method 'format' of 'str' objects}
+ 3000/166    0.114    0.000    0.180    0.001 base_events.py:1922(_run_once)
+  1059663    0.110    0.000    0.110    0.000 {method 'append' of 'list' objects}
+
+
+Tue Dec  8 03:36:34 2026    /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/python/job43750/dask_w4_rep1/score.prof
+
+         74585080 function calls (73612184 primitive calls) in 17.437 seconds
+
+   Ordered by: cumulative time
+   List reduced from 656 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+231607/174611    5.708    0.000    6.690    0.000 vaderSentiment.py:400(_negation_check)
+ 62516976    4.765    0.000    4.765    0.000 {method 'lower' of 'str' objects}
+1033179/209046    0.978    0.000    3.615    0.000 vaderSentiment.py:277(sentiment_valence)
+    75627    2.018    0.000    3.198    0.000 vaderSentiment.py:347(_special_idioms_check)
+ 9979/809    0.030    0.000    1.077    0.001 sentiment.py:8(score)
+7386/5653    0.006    0.000    0.771    0.000 {method 'run' of '_contextvars.Context' objects}
+    10000    0.368    0.000    0.730    0.000 vaderSentiment.py:331(_but_check)
+1743/1547    0.002    0.000    0.689    0.000 ioloop.py:941(_run)
+7337/4651    0.004    0.000    0.602    0.000 events.py:86(_run)
+10000/7159    0.017    0.000    0.545    0.000 vaderSentiment.py:161(__init__)
+9999/8976    0.107    0.000    0.501    0.000 vaderSentiment.py:183(_words_and_emoticons)
+      122    0.000    0.000    0.474    0.004 utils.py:819(wrapper)
+      122    0.000    0.000    0.473    0.004 worker_memory.py:186(memory_monitor)
+  1054081    0.251    0.000    0.427    0.000 vaderSentiment.py:170(_strip_punc_if_word)
+   230042    0.346    0.000    0.403    0.000 vaderSentiment.py:84(negated)
+
+
+
+PROFILE startup: /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/python/job43750/dask_w4_rep1/startup.prof
+Tue Dec  8 03:36:34 2026    /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/python/job43750/dask_w4_rep1/startup.prof
+
+         90858 function calls (89850 primitive calls) in 0.499 seconds
+
+   Ordered by: internal time
+   List reduced from 1688 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       48    0.299    0.006    0.299    0.006 {built-in method time.sleep}
+      226    0.139    0.001    0.139    0.001 {method 'poll' of 'select.epoll' objects}
+       41    0.002    0.000    0.003    0.000 {method 'readlines' of '_io._IOBase' objects}
+       13    0.002    0.000    0.002    0.000 {built-in method _io.open_code}
+      251    0.002    0.000    0.002    0.000 {built-in method posix.stat}
+  228/227    0.001    0.000    0.956    0.004 base_events.py:1922(_run_once)
+       73    0.001    0.000    0.001    0.000 {built-in method _io.open}
+      650    0.001    0.000    0.001    0.000 events.py:36(__init__)
+   173/14    0.001    0.000    0.000    0.000 {method 'acquire' of '_thread.lock' objects}
+    65/63    0.001    0.000    0.001    0.000 {method 'send' of '_socket.socket' objects}
+        6    0.001    0.000    0.001    0.000 {built-in method _posixsubprocess.fork_exec}
+     5567    0.001    0.000    0.001    0.000 {built-in method builtins.isinstance}
+  651/587    0.001    0.000    0.040    0.000 {method 'run' of '_contextvars.Context' objects}
+     5830    0.000    0.000    0.000    0.000 {method 'append' of 'list' objects}
+       24    0.000    0.000    0.002    0.000 synchronize.py:50(__init__)
+
+
+Tue Dec  8 03:36:34 2026    /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/python/job43750/dask_w4_rep1/startup.prof
+
+         90858 function calls (89850 primitive calls) in 0.499 seconds
+
+   Ordered by: cumulative time
+   List reduced from 1688 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+  228/227    0.001    0.000    0.956    0.004 base_events.py:1922(_run_once)
+        1    0.000    0.000    0.498    0.498 utils.py:464(wrapper)
+        1    0.000    0.000    0.498    0.498 runners.py:86(run)
+      2/1    0.000    0.000    0.465    0.465 run_dask.py:87(start_engine)
+      4/3    0.000    0.000    0.465    0.155 utils.py:367(sync)
+      5/4    0.000    0.000    0.465    0.116 utils.py:396(sync)
+      5/4    0.000    0.000    0.462    0.115 utils.py:439(wait)
+      2/1    0.000    0.000    0.461    0.461 local.py:112(__init__)
+      2/1    0.000    0.000    0.461    0.461 spec.py:242(__init__)
+      226    0.000    0.000    0.438    0.002 selectors.py:451(select)
+       48    0.299    0.006    0.299    0.006 {built-in method time.sleep}
+      226    0.139    0.001    0.139    0.001 {method 'poll' of 'select.epoll' objects}
+  592/587    0.000    0.000    0.041    0.000 events.py:86(_run)
+  651/587    0.001    0.000    0.040    0.000 {method 'run' of '_contextvars.Context' objects}
+       33    0.000    0.000    0.012    0.000 core.py:706(_handle_comm)
+
+
+
+PROFILE table: /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/python/job43750/dask_w4_rep1/table.prof
+Tue Dec  8 03:36:34 2026    /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/python/job43750/dask_w4_rep1/table.prof
+
+         9986 function calls (9984 primitive calls) in 0.003 seconds
+
+   Ordered by: internal time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.002    0.002    0.002    0.002 {built-in method builtins.sorted}
+     9961    0.001    0.000    0.001    0.000 {method 'append' of 'list' objects}
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+        1    0.000    0.000    0.000    0.000 threading.py:1108(_delete)
+        6    0.000    0.000    0.000    0.000 _weakrefset.py:39(_remove)
+        1    0.000    0.000    0.000    0.000 core.py:302(stop)
+        1    0.000    0.000    0.000    0.000 timing.py:31(stage)
+      2/1    0.000    0.000    0.000    0.000 contextlib.py:141(__exit__)
+        6    0.000    0.000    0.000    0.000 {method 'discard' of 'set' objects}
+      2/1    0.000    0.000    0.000    0.000 {built-in method builtins.next}
+        1    0.000    0.000    0.000    0.000 {built-in method _thread.get_ident}
+        1    0.000    0.000    0.000    0.000 base_events.py:724(is_closed)
+        1    0.000    0.000    0.000    0.000 timing.py:137(__call__)
+        1    0.000    0.000    0.000    0.000 {method '__exit__' of '_thread.RLock' objects}
+
+
+Tue Dec  8 03:36:34 2026    /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/python/job43750/dask_w4_rep1/table.prof
+
+         9986 function calls (9984 primitive calls) in 0.003 seconds
+
+   Ordered by: cumulative time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.002    0.002    0.002    0.002 {built-in method builtins.sorted}
+     9961    0.001    0.000    0.001    0.000 {method 'append' of 'list' objects}
+      2/1    0.000    0.000    0.000    0.000 contextlib.py:141(__exit__)
+      2/1    0.000    0.000    0.000    0.000 {built-in method builtins.next}
+        1    0.000    0.000    0.000    0.000 timing.py:137(__call__)
+        1    0.000    0.000    0.000    0.000 timing.py:31(stage)
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+        1    0.000    0.000    0.000    0.000 threading.py:1108(_delete)
+        6    0.000    0.000    0.000    0.000 _weakrefset.py:39(_remove)
+        1    0.000    0.000    0.000    0.000 core.py:302(stop)
+        6    0.000    0.000    0.000    0.000 {method 'discard' of 'set' objects}
+        1    0.000    0.000    0.000    0.000 {built-in method _thread.get_ident}
+        1    0.000    0.000    0.000    0.000 base_events.py:724(is_closed)
+        1    0.000    0.000    0.000    0.000 {method '__exit__' of '_thread.RLock' objects}
+
+
+
+PROFILE write: /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/python/job43750/dask_w4_rep1/write.prof
+Tue Dec  8 03:36:34 2026    /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/python/job43750/dask_w4_rep1/write.prof
+
+         189328 function calls (189326 primitive calls) in 0.038 seconds
+
+   Ordered by: internal time
+   List reduced from 40 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.016    0.016    0.036    0.036 {method 'writerows' of '_csv.writer' objects}
+    89658    0.009    0.000    0.015    0.000 csv.py:161(<genexpr>)
+    79696    0.005    0.000    0.005    0.000 {method 'get' of 'dict' objects}
+     9962    0.005    0.000    0.006    0.000 csv.py:155(_dict_to_list)
+        1    0.001    0.001    0.001    0.001 {method '__exit__' of '_io._IOBase' objects}
+     9963    0.001    0.000    0.001    0.000 {method 'keys' of 'dict' objects}
+        1    0.000    0.000    0.000    0.000 {built-in method _io.open}
+        1    0.000    0.000    0.000    0.000 {built-in method posix.mkdir}
+        2    0.000    0.000    0.000    0.000 {built-in method posix.stat}
+        1    0.000    0.000    0.037    0.037 run_common.py:130(write_table)
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+        1    0.000    0.000    0.000    0.000 csv.py:138(__init__)
+        1    0.000    0.000    0.000    0.000 <frozen posixpath>:179(dirname)
+        1    0.000    0.000    0.000    0.000 <frozen os>:200(makedirs)
+        1    0.000    0.000    0.000    0.000 {method 'writerow' of '_csv.writer' objects}
+
+
+Tue Dec  8 03:36:34 2026    /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/python/job43750/dask_w4_rep1/write.prof
+
+         189328 function calls (189326 primitive calls) in 0.038 seconds
+
+   Ordered by: cumulative time
+   List reduced from 40 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.037    0.037 run_common.py:130(write_table)
+        1    0.000    0.000    0.036    0.036 csv.py:166(writerows)
+        1    0.016    0.016    0.036    0.036 {method 'writerows' of '_csv.writer' objects}
+    89658    0.009    0.000    0.015    0.000 csv.py:161(<genexpr>)
+     9962    0.005    0.000    0.006    0.000 csv.py:155(_dict_to_list)
+    79696    0.005    0.000    0.005    0.000 {method 'get' of 'dict' objects}
+        1    0.001    0.001    0.001    0.001 {method '__exit__' of '_io._IOBase' objects}
+     9963    0.001    0.000    0.001    0.000 {method 'keys' of 'dict' objects}
+        1    0.000    0.000    0.000    0.000 {built-in method _io.open}
+        1    0.000    0.000    0.000    0.000 <frozen os>:200(makedirs)
+        1    0.000    0.000    0.000    0.000 {built-in method posix.mkdir}
+        1    0.000    0.000    0.000    0.000 csv.py:151(writeheader)
+        2    0.000    0.000    0.000    0.000 {built-in method posix.stat}
+        1    0.000    0.000    0.000    0.000 <frozen genericpath>:16(exists)
+        1    0.000    0.000    0.000    0.000 csv.py:163(writerow)
+
+
+Profiled run: no benchmark timing row was recorded.
+load after: 12.62 18.08 16.08 4/5242 2797788
+output=/home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample_tables/job43750/dask_w4_rep1.csv reference=/home/pc44/scratch/yelp_tables/job42419/sequential_w1_rep1.csv
+dataset=sample input=/home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample_parquet n_reviews=10000 profile=syscalls
+profiles=/home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/syscalls/job43750/dask_w4_rep1
+job=43750 version=dask rep=1 workers=4 cpus=8 node=fortran | load: 12.62 18.08 16.08 4/5242 2797802
+Dask ready: workers=4, memory_limit=3072MiB, max_in_flight=8
+VALIDATION PASS: /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample_tables/job43750/dask_w4_rep1.csv matches /home/pc44/scratch/yelp_tables/job42419/sequential_w1_rep1.csv (9961 business/month groups)
+Syscall stage markers recorded; summaries are built after the tracer exits.
+SYSCALL PROFILE compute: /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/syscalls/job43750/dask_w4_rep1/compute.csv
+SYSCALL PROFILE merge: /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/syscalls/job43750/dask_w4_rep1/merge.csv
+SYSCALL PROFILE read: /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/syscalls/job43750/dask_w4_rep1/read.csv
+SYSCALL PROFILE score: /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/syscalls/job43750/dask_w4_rep1/score.csv
+SYSCALL PROFILE startup: /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/syscalls/job43750/dask_w4_rep1/startup.csv
+SYSCALL PROFILE table: /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/syscalls/job43750/dask_w4_rep1/table.csv
+SYSCALL PROFILE write: /home/pc92/yelp-sentiment-merged/results/final/dask312-ZLf5t0Ij/sample/profiles/syscalls/job43750/dask_w4_rep1/write.csv
+Syscall-profiled run: no benchmark timing row was recorded.
+load after: 12.17 17.90 16.03 2/5245 2797899
+DONE: all 30 Python 3.12 full-data runs validated against sequential; both sample profiles passed.

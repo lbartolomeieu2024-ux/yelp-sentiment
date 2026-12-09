@@ -11,7 +11,7 @@
 set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
 
-# ---- settings: full data by default; DATASET=sample selects the matching 10k inputs ----
+# ---- settings: full data by default; DATASET=sample selects the 10k test inputs, DATASET=profile the 100k profiling sample ----
 : "${VERSION:?set VERSION (sequential, processes, dask, polars or template)}"
 : "${WORKERS:?set WORKERS}"
 DATASET=${DATASET:-full}
@@ -24,7 +24,11 @@ case "$DATASET" in
         DEFAULT_JSON="$HOME/data/yelp/sample_10k.json"
         DEFAULT_PARQUET="$HOME/data/yelp/sample_10k_parquet"
         DEFAULT_OUT=results/final/sample ;;
-    *) echo "ERROR: DATASET must be full or sample" >&2; exit 1 ;;
+    profile)
+        DEFAULT_JSON="$HOME/data/yelp/sample_100k.json"
+        DEFAULT_PARQUET="$HOME/data/yelp/sample_100k_parquet"
+        DEFAULT_OUT=results/final/profile ;;
+    *) echo "ERROR: DATASET must be full, sample or profile" >&2; exit 1 ;;
 esac
 INPUT_JSON=${INPUT_JSON:-$DEFAULT_JSON}
 INPUT_PARQUET=${INPUT_PARQUET:-$DEFAULT_PARQUET}

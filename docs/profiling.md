@@ -4,7 +4,7 @@ Every current runner supports one profiling mode at a time:
 
 ```bash
 # Cluster terminal, after exporting a matching REFERENCE_TABLE:
-DATASET=sample VERSIONS=polars WORKER_LIST=4 REPS=1 \
+DATASET=profile VERSIONS=polars WORKER_LIST=4 REPS=1 \
   EXTRA="--profile python" bash jobs/submit_all.sh
 
 DATASET=sample VERSIONS=polars WORKER_LIST=4 REPS=1 \
@@ -103,3 +103,16 @@ What a sample does not tell us: absolute times grow with the number of reviews,
 the number of system calls grows with the size of the file, and the peak memory
 grows with the number of different (business, month) keys. Only shares and
 per-review averages carry over from the sample to the full file.
+
+### Result for this project
+
+Criterion: the estimated cost per review must be within 1 % of the true mean, with 95 % confidence.
+
+- Measured on the full file (6,990,280 reviews): mean 104.8 words, CV of the words 0.93, CV of the estimated cost 1.36. The cost model comes from 3,000 timed reviews: seconds = 8.09e-07 * words^1.27 (R^2 = 0.93).
+- Required sample size: 71,441 reviews for 1 % (33,554 if the cost were proportional to the words), 17,861 for 2 % and 2,858 for 5 %.
+- Simulation with 300 random samples per size: n = 10,000 gives +/- 2.71 %, n = 50,000 gives +/- 1.16 % and n = 100,000 gives +/- 0.77 %. The bias is below 0.1 % at every size.
+- Chosen: `DATASET=profile`, 100,000 reviews (random, seed 42), margin about 0.8 %. The 10k sample (`DATASET=sample`) stays for debugging: it is representative but only precise to about +/- 2.7 %.
+- Comparison with the full file for `sample_100k.json`: z of the mean words = -1.69, KS = 0.0037 (limit 0.0043), stars worst gap = 0.55. All three are consistent with a random sample.
+- The first lines of the file are not a random sample: first 10,000 lines give z = -3.63, KS = 0.0160 (limit 0.0136), stars gap 6.39 (the first 100,000 lines give z = -11.95). This is why the sample is drawn at random and not with `head`.
+
+Reproduce: `SAMPLES="$HOME/data/yelp/sample_10k.json $HOME/data/yelp/sample_100k.json" OUT=results/sample_size sbatch jobs/sample_size.sbatch`

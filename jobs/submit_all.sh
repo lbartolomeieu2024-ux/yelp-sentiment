@@ -16,6 +16,7 @@
 # The main settings:
 #
 #   DATASET=sample              Use the prepared 10k sample. Default: full dataset.
+#   DATASET=profile             Use the 100k profiling sample (see docs/profiling.md).
 #   VERSIONS=polars             Run only Polars. Other choices: dask, processes, sequential.
 #   WORKER_LIST=2               Use two workers (two threads for Polars).
 #   REPS=1-5                    Run five times. REPS=1 runs just once.
@@ -113,8 +114,8 @@ WORKER_LIST=${WORKER_LIST:-"2 4 8 16 32"}
 REPS=${REPS:-1-5}
 DATASET=${DATASET:-full}
 case "$DATASET" in
-    full|sample) ;;
-    *) echo "ERROR: DATASET must be full or sample" >&2; exit 1 ;;
+    full|sample|profile) ;;
+    *) echo "ERROR: DATASET must be full, sample or profile" >&2; exit 1 ;;
 esac
 GB_PER_WORKER=${GB_PER_WORKER:-4}        # same memory rule for every version
 

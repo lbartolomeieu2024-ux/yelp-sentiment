@@ -154,9 +154,10 @@ Data is outside Git. On the cluster the shared job defaults to:
 |---|---|---|
 | Full, default | `~/data/yelp/yelp_academic_dataset_review.json` | `~/data/yelp/parquet_64/` |
 | `DATASET=sample` | `~/data/yelp/sample_10k.json` | `~/data/yelp/sample_10k_parquet/` |
+| `DATASET=profile` | `~/data/yelp/sample_100k.json` | `~/data/yelp/sample_100k_parquet/` |
 
 JSON and Parquet must contain the same reviews. The prepared sample contains 10,000
-reviews; it is useful for local debugging, not for final speedup claims. Input preparation and
+reviews; it is useful for local debugging, not for final speedup claims. `DATASET=profile` is a 100,000-review random sample used only to profile (size justified in `docs/profiling.md`). Input preparation and
 conversion are outside benchmark timings. Custom paths can be supplied through `INPUT_JSON`
 and `INPUT_PARQUET`. Leave `N_REVIEWS` unset to process the entire selected input.
 

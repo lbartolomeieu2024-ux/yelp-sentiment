@@ -1,4 +1,8 @@
-# Polars ? full-data results
+# Polars threads: full dataset results
+
+This folder preserves the original threaded experiment. The process experiment
+uses [polars_processes/](../polars_processes/README.md). The existing analysis is
+kept in [the report notebook](../../../docs/polars_results_report.ipynb).
 
 Owner: Gui.
 

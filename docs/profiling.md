@@ -7,9 +7,33 @@ Every current runner supports one profiling mode at a time:
 DATASET=profile VERSIONS=polars WORKER_LIST=4 REPS=1 \
   EXTRA="--profile python" bash jobs/submit_all.sh
 
-DATASET=sample VERSIONS=polars WORKER_LIST=4 REPS=1 \
+DATASET=profile VERSIONS=polars WORKER_LIST=4 REPS=1 \
   EXTRA="--profile syscalls" bash jobs/submit_all.sh
 ```
+
+`polars` selects the original threaded runner. For the new process experiment,
+first create and export a sequential `REFERENCE_TABLE` for the same
+`sample_100k.json` used to prepare `sample_100k_parquet/`. Clear any input paths
+or review limit left over from a full-data run before using these defaults:
+
+```bash
+unset INPUT_JSON INPUT_PARQUET N_REVIEWS
+
+DATASET=profile OUT=results/final/polars_processes/profile \
+  VERSIONS=polars_processes WORKER_LIST=4 REPS=1 \
+  EXTRA="--profile python" bash jobs/submit_all.sh
+
+DATASET=profile OUT=results/final/polars_processes/profile \
+  VERSIONS=polars_processes WORKER_LIST=4 REPS=1 \
+  EXTRA="--profile syscalls" bash jobs/submit_all.sh
+```
+
+These commands divide 100,000 reviews among four processes, each using one
+computational thread. Python profiling keeps each worker's read, score and
+aggregate profiles, as well as combined profiles for those stages.
+`workers.csv` records the batches, review count and elapsed task times for each
+worker. The workers' times overlap and must not be added together as the elapsed
+time of the run. Neither profiling mode appends benchmark timing rows.
 
 `--profile python` measures Python function calls using cProfile. A bare
 `--profile` remains equivalent to Python mode. `--profile syscalls` uses strace;

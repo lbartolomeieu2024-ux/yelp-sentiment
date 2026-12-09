@@ -224,6 +224,19 @@ a smaller worker range:
 OUT=results/final/polars VERSIONS=polars WORKER_LIST="1 2 4" bash jobs/submit_all.sh
 ```
 
+Polars has two separate runners. `scripts/run_polars.py` is the original threaded
+version, still used by weak scaling. Its existing results and report remain in
+`results/final/polars/` and `docs/polars_results_report.ipynb`.
+`scripts/run_polars_processes.py` is the new version: workers receive distinct
+Parquet batches, and each spawned process uses one computational thread.
+
+For the full process experiment, `sbatch jobs/polars_campaign.sbatch` runs five
+sequential repetitions and five repetitions at each of 1, 2, 4, 8, 16 and 32
+processes in one allocation. It writes to `results/final/polars_processes/`.
+Profiles use the separate 100k sample; see [profiling instructions](docs/profiling.md).
+The campaign's default time limit is 24 hours; an `sbatch --time=...` option
+can override it within the cluster's limits.
+
 After the jobs finish, build the comparison table and runtime/speedup plots:
 
 ```bash

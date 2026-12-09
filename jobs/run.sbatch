@@ -12,7 +12,7 @@ set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
 
 # ---- settings: full data by default; DATASET=sample selects the 10k test inputs, DATASET=profile the 100k profiling sample ----
-: "${VERSION:?set VERSION (sequential, processes, dask, polars or template)}"
+: "${VERSION:?set VERSION (sequential, processes, dask, polars, polars_processes or template)}"
 : "${WORKERS:?set WORKERS}"
 DATASET=${DATASET:-full}
 case "$DATASET" in
@@ -42,7 +42,7 @@ TABLE_ROOT=${TABLE_ROOT:-$HOME/scratch/yelp_tables}
 
 REP=${SLURM_ARRAY_TASK_ID:-1}
 case "$VERSION" in
-    dask|polars) INPUT=$INPUT_PARQUET ;;
+    dask|polars|polars_processes) INPUT=$INPUT_PARQUET ;;
     *)           INPUT=$INPUT_JSON ;;
 esac
 if [ ! -f "$INPUT" ] && [ ! -d "$INPUT" ]; then

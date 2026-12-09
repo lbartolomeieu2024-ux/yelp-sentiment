@@ -17,7 +17,8 @@
 #
 #   DATASET=sample              Use the prepared 10k sample. Default: full dataset.
 #   DATASET=profile             Use the 100k profiling sample (see docs/profiling.md).
-#   VERSIONS=polars             Run only Polars. Other choices: dask, processes, sequential.
+#   VERSIONS=polars             Run the original threaded Polars version.
+#   VERSIONS=polars_processes   Run Polars with spawned process workers (one thread each).
 #   WORKER_LIST=2               Use two workers (two threads for Polars).
 #   REPS=1-5                    Run five times. REPS=1 runs just once.
 #   EXTRA="--profile python"    Profile Python calls per stage; no benchmark timings.

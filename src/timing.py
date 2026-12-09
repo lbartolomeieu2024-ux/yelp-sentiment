@@ -51,19 +51,22 @@ class Profiles:
         for name, profiler in self.profiles.items():
             profiler.dump_stats(str(self.directory / f"worker-{os.getpid()}-{name}.prof"))
 
-    def finish(self):
+    def finish(self, keep_worker_profiles=False):
         for name, profiler in self.profiles.items():
             profiler.dump_stats(str(self.directory / f"{name}.prof"))
-        for name in ("read", "score"):
+        for name in ("read", "score", "aggregate"):
             paths = sorted(self.directory.glob(f"worker-*-{name}.prof"))
             if paths:
                 target = self.directory / f"{name}.prof"
                 sources = ([target] if target.exists() else []) + paths
                 combined = pstats.Stats(*(str(path) for path in sources))
                 combined.dump_stats(str(target))
-                for path in paths:
-                    path.unlink()
+                if not keep_worker_profiles:
+                    for path in paths:
+                        path.unlink()
         for path in sorted(self.directory.glob("*.prof")):
+            if path.name.startswith("worker-"):
+                continue
             print(f"\nPROFILE {path.stem}: {path}")
             stats = pstats.Stats(str(path)).strip_dirs()
             for order in ("tottime", "cumulative"):

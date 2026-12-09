@@ -81,13 +81,22 @@ def relative_error(n, cv, z=Z95, population=None):
 
 
 def ks_distance(sample, population_sorted):
-    """Largest gap between the distribution of the sample and of the full file."""
+    """Largest gap between the distribution of the sample and of the full file.
+
+    Word counts are integers, so many reviews share a value. The two cumulative
+    distributions are therefore compared at each distinct value (just before and
+    at the value), never inside a group of ties, which would inflate the gap.
+    """
     xs = np.sort(np.asarray(sample))
     n = len(xs)
-    pop = np.searchsorted(population_sorted, xs, side="right") / len(population_sorted)
-    upper = np.arange(1, n + 1) / n
-    lower = np.arange(0, n) / n
-    return float(max(np.max(np.abs(upper - pop)), np.max(np.abs(pop - lower))))
+    total = len(population_sorted)
+    values = np.unique(xs)
+    gap = 0.0
+    for side in ("left", "right"):
+        f_sample = np.searchsorted(xs, values, side=side) / n
+        f_pop = np.searchsorted(population_sorted, values, side=side) / total
+        gap = max(gap, float(np.max(np.abs(f_sample - f_pop))))
+    return gap
 
 
 def fit_cost_model(words, seconds):

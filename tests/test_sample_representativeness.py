@@ -34,6 +34,15 @@ def test_ks_distance_is_small_for_a_random_subset_and_large_for_a_biased_one():
     assert sr.ks_distance(shortest, pop_sorted) > 0.9 * (1 - 2000 / 50000) - 0.05
 
 
+def test_ks_distance_is_not_inflated_by_tied_values():
+    rng = np.random.default_rng(1)
+    population = np.round(rng.lognormal(4.3, 0.8, 400000)).astype(int)
+    pop_sorted = np.sort(population)
+    gaps = [sr.ks_distance(rng.choice(population, 50000, replace=False), pop_sorted)
+            for _ in range(5)]
+    assert np.mean(gaps) < sr.KS_95 / np.sqrt(50000)
+
+
 def test_fit_cost_model_recovers_a_power_law():
     words = np.arange(5, 500)
     seconds = 2e-6 * words ** 1.3

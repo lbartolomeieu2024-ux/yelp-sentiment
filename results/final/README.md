@@ -9,6 +9,7 @@ taken on the cluster node `fortran`.
 | [processes/](processes/README.md) | Fixed-size process-pool measurements and sample profiles |
 | [dask/](dask/README.md) | Fixed-size Dask measurements; the final campaign is in `python312_*/` |
 | [polars/](polars/README.md) | Fixed-size Polars measurements and its paired sequential baseline |
+| [polars_processes/](polars_processes/README.md) | Spawned Polars processes, paired sequential baseline and 100k profiles |
 | [weak/](weak/README.md) | Increasing input sizes for all approaches |
 | strong_scaling/ | Combined strong-scaling table, overheads and figure of all approaches |
 
@@ -53,6 +54,7 @@ sample profiles and a short report.
 | Sequential for processes | 42614 | Five repetitions; the correctness reference was job 41564 |
 | Dask, full data | 43625, 43657, 43723, 43732, 43740, 43745 | Five repetitions at 1/2/4/8/16/32 workers under Python 3.12; all 30 outputs validated against the full sequential table. It replaces the earlier campaign (jobs 42449 to 42453, Python 3.11), kept for reference |
 | Polars and sequential, full data | 42442 | Five repetitions per configuration in one allocation; validation passed |
+| Polars processes and sequential, full data | 44220 | Five repetitions at 1/2/4/8/16/32 processes plus five sequential runs; 34 validation passes. Both 100k profiles also passed |
 | Weak scaling | See `weak/submitted.csv` | Current selections under `weak/n<reviews>/`; older campaigns under `weak/old/` |
 | Weak-scaling control runs | 43439 (96 tasks), 43449 (16 MiB tasks) | Process pool, 32 workers, 6.4 million reviews; the idle share falls from 19 % to 6.5 % with 16 MiB tasks |
 
@@ -62,7 +64,9 @@ data exist: job 42614 (median 2,191.5 s) and job 42442 (median 2,104.4 s, measur
 allocation as Polars). Speedups computed against one or the other differ by about 4 %. The
 all-approach comparator selects the newest sequential job globally, which is job 42614. For a
 campaign-specific comparison, choose its sequential and candidate files explicitly with
-`--runs`.
+`--runs`. Job 44220 now adds a newer paired sequential baseline (median
+2,095.534 s); automatic newest-job selection will use it. The combined script
+still needs support for the `polars_processes` version before including its curve.
 
 ## Analysis and future runs
 

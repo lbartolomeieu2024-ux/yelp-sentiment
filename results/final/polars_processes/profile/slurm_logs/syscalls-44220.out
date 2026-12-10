@@ -1,0 +1,17 @@
+output=/home/pc85/scratch/yelp_tables/polars_processes_profile/job44220/polars_processes_w4_rep1.csv reference=/home/pc85/scratch/yelp_tables/polars_processes_profile/job44220/sequential_w1_rep1.csv
+dataset=profile input=/home/pc85/data/yelp/sample_100k_parquet n_reviews=all profile=syscalls
+profiles=results/final/polars_processes/profile/profiles/syscalls/job44220/polars_processes_w4_rep1
+job=44220 version=polars_processes rep=1 workers=4 cpus=8 node=fortran | load: 11.17 19.03 18.59 4/5332 3618651
+Polars ready: processes=4, threads_per_process=1, start_method=spawn, batch_rows=1024
+VALIDATION PASS: /home/pc85/scratch/yelp_tables/polars_processes_profile/job44220/polars_processes_w4_rep1.csv matches /home/pc85/scratch/yelp_tables/polars_processes_profile/job44220/sequential_w1_rep1.csv (96952 business/month groups)
+Syscall stage markers recorded; summaries are built after the tracer exits.
+SYSCALL PROFILE aggregate: /home/pc85/FINAL/yelp-sentiment/results/final/polars_processes/profile/profiles/syscalls/job44220/polars_processes_w4_rep1/aggregate.csv
+SYSCALL PROFILE compute: /home/pc85/FINAL/yelp-sentiment/results/final/polars_processes/profile/profiles/syscalls/job44220/polars_processes_w4_rep1/compute.csv
+SYSCALL PROFILE merge: /home/pc85/FINAL/yelp-sentiment/results/final/polars_processes/profile/profiles/syscalls/job44220/polars_processes_w4_rep1/merge.csv
+SYSCALL PROFILE read: /home/pc85/FINAL/yelp-sentiment/results/final/polars_processes/profile/profiles/syscalls/job44220/polars_processes_w4_rep1/read.csv
+SYSCALL PROFILE score: /home/pc85/FINAL/yelp-sentiment/results/final/polars_processes/profile/profiles/syscalls/job44220/polars_processes_w4_rep1/score.csv
+SYSCALL PROFILE startup: /home/pc85/FINAL/yelp-sentiment/results/final/polars_processes/profile/profiles/syscalls/job44220/polars_processes_w4_rep1/startup.csv
+SYSCALL PROFILE table: /home/pc85/FINAL/yelp-sentiment/results/final/polars_processes/profile/profiles/syscalls/job44220/polars_processes_w4_rep1/table.csv
+SYSCALL PROFILE write: /home/pc85/FINAL/yelp-sentiment/results/final/polars_processes/profile/profiles/syscalls/job44220/polars_processes_w4_rep1/write.csv
+Syscall-profiled run: no benchmark timing row was recorded.
+load after: 10.83 18.70 18.49 4/5332 3618747

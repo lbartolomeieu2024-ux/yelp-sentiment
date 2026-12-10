@@ -1,0 +1,9 @@
+syscall,calls,errors,traced_s
+futex,970,148,0.183561325
+read,67,0,0.052417517
+poll,83,0,0.002744198
+epoll_wait,4,0,0.001608610
+munmap,2,0,0.000382900
+mmap,21,0,0.000191450
+sched_yield,11,0,0.000048161
+write,3,0,0.000020027

@@ -1,0 +1,2 @@
+version,workers,n_reviews,repetition,elapsed_s,read_s,score_s,aggregate_s,startup_s,compute_s,merge_s,table_s,write_s,idle_s,config,cpus,cache,node,slurm_job_id,node_load,date
+polars_processes,32,6990280,1,94.266,nan,nan,nan,0.203,79.517,8.4357,7.603,7.146,26.167,timing=elapsed;warmup=synthetic;execution=processes;start_method=spawn;threads_per_process=1;batch_rows=1024;scoring=map_elements;merge=input_order,64,warm,fortran,44220,16.14,2026-12-10T04:04:48

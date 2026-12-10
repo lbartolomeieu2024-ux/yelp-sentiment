@@ -1,0 +1,39 @@
+2026-12-10T02:15:58+01:00 sequential repetition=1
+2026-12-10T02:51:05+01:00 polars_processes processes=1 threads_per_process=1 repetition=1
+2026-12-10T03:26:10+01:00 polars_processes processes=2 threads_per_process=1 repetition=1
+2026-12-10T03:44:22+01:00 polars_processes processes=4 threads_per_process=1 repetition=1
+2026-12-10T03:53:51+01:00 polars_processes processes=8 threads_per_process=1 repetition=1
+2026-12-10T03:59:32+01:00 polars_processes processes=16 threads_per_process=1 repetition=1
+2026-12-10T04:02:48+01:00 polars_processes processes=32 threads_per_process=1 repetition=1
+2026-12-10T04:04:50+01:00 sequential repetition=2
+2026-12-10T04:40:37+01:00 polars_processes processes=1 threads_per_process=1 repetition=2
+2026-12-10T05:17:02+01:00 polars_processes processes=2 threads_per_process=1 repetition=2
+2026-12-10T05:35:22+01:00 polars_processes processes=4 threads_per_process=1 repetition=2
+2026-12-10T05:44:56+01:00 polars_processes processes=8 threads_per_process=1 repetition=2
+2026-12-10T05:50:50+01:00 polars_processes processes=16 threads_per_process=1 repetition=2
+2026-12-10T05:54:09+01:00 polars_processes processes=32 threads_per_process=1 repetition=2
+2026-12-10T05:56:11+01:00 sequential repetition=3
+2026-12-10T06:31:33+01:00 polars_processes processes=1 threads_per_process=1 repetition=3
+2026-12-10T07:06:38+01:00 polars_processes processes=2 threads_per_process=1 repetition=3
+2026-12-10T07:24:53+01:00 polars_processes processes=4 threads_per_process=1 repetition=3
+2026-12-10T07:34:23+01:00 polars_processes processes=8 threads_per_process=1 repetition=3
+2026-12-10T07:40:26+01:00 polars_processes processes=16 threads_per_process=1 repetition=3
+2026-12-10T07:43:46+01:00 polars_processes processes=32 threads_per_process=1 repetition=3
+2026-12-10T07:45:51+01:00 sequential repetition=4
+2026-12-10T08:21:09+01:00 polars_processes processes=1 threads_per_process=1 repetition=4
+2026-12-10T08:56:28+01:00 polars_processes processes=2 threads_per_process=1 repetition=4
+2026-12-10T09:14:32+01:00 polars_processes processes=4 threads_per_process=1 repetition=4
+2026-12-10T09:24:00+01:00 polars_processes processes=8 threads_per_process=1 repetition=4
+2026-12-10T09:29:50+01:00 polars_processes processes=16 threads_per_process=1 repetition=4
+2026-12-10T09:33:09+01:00 polars_processes processes=32 threads_per_process=1 repetition=4
+2026-12-10T09:35:08+01:00 sequential repetition=5
+2026-12-10T10:10:27+01:00 polars_processes processes=1 threads_per_process=1 repetition=5
+2026-12-10T10:45:12+01:00 polars_processes processes=2 threads_per_process=1 repetition=5
+2026-12-10T11:03:25+01:00 polars_processes processes=4 threads_per_process=1 repetition=5
+2026-12-10T11:12:54+01:00 polars_processes processes=8 threads_per_process=1 repetition=5
+2026-12-10T11:18:46+01:00 polars_processes processes=16 threads_per_process=1 repetition=5
+2026-12-10T11:22:02+01:00 polars_processes processes=32 threads_per_process=1 repetition=5
+2026-12-10T11:24:03+01:00 campaign completed: reference=/home/pc85/scratch/yelp_tables/job44220/sequential_w1_rep1.csv
+2026-12-10T11:24:34+01:00 Starting 100k profile: python
+2026-12-10T11:25:10+01:00 Starting 100k profile: syscalls
+2026-12-10T11:25:20+01:00 Full campaign and both profiles completed successfully.

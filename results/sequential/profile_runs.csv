@@ -1,0 +1,10 @@
+version,workers,n_reviews,repetition,elapsed_s,read_s,score_s,aggregate_s,node,slurm_job_id,node_load,date
+sequential_read_only,1,100000,1,0.352,0.352,0.0,0.0,julia,29163,15.05,2026-11-13T17:21:18
+sequential_score_only,1,100000,1,43.348,0.0,42.986,0.0,julia,29163,15.05,2026-11-13T17:22:02
+sequential,1,100000,1,44.881,0.451,43.954,0.1526,julia,29163,13.18,2026-11-13T17:22:47
+sequential_read_only,1,100000,2,0.351,0.351,0.0,0.0,julia,29163,8.37,2026-11-13T17:22:47
+sequential_score_only,1,100000,2,42.623,0.0,42.258,0.0,julia,29163,8.37,2026-11-13T17:23:30
+sequential,1,100000,2,44.743,0.455,43.819,0.1497,julia,29163,6.87,2026-11-13T17:24:15
+sequential_read_only,1,100000,3,0.351,0.351,0.0,0.0,julia,29163,5.88,2026-11-13T17:24:15
+sequential_score_only,1,100000,3,43.102,0.0,42.742,0.0,julia,29163,5.88,2026-11-13T17:24:58
+sequential,1,100000,3,44.854,0.461,43.931,0.1474,julia,29163,5.01,2026-11-13T17:25:43

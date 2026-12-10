@@ -1,5 +1,9 @@
 # Stage profiling
 
+The [historical sequential analysis](sequential_results_report.ipynb) characterizes the original
+workload using the saved [baseline profiling evidence](../results/sequential/).
+Current runner profiling instructions follow below.
+
 Every current runner supports one profiling mode at a time:
 
 ```bash

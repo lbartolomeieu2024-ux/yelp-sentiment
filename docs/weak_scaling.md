@@ -91,7 +91,7 @@ the sequential one, and when the runs come from more than one node. Nothing is r
   collecting and merging its results), anything the workers share (memory, caches, cores), and the second
   hardware thread of a core. `idle_share`, `merge_s` and `score_us_per_review` separate these.
 - The label `cache=warm` must be true. The first read of 100,000 reviews took 6.0 s, later reads 0.35-0.46 s
-  ([historical profiling analysis](https://github.com/lbartolomeieu2024-ux/yelp-sentiment/blob/663a743d3887a6d38157376b6e0837309cc4c25a/docs/profiling_sample.md)); on 200,000 reviews that is about 12 s of an 80 s run. Look at `read_s` when the
+  ([historical profiling analysis](sequential_results_report.ipynb)); on 200,000 reviews that is about 12 s of an 80 s run. Look at `read_s` when the
   first repetition of a configuration is the slow one.
 
 ## Sequential references for automatic validation

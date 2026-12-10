@@ -425,7 +425,9 @@ errors; they may miss full-data memory or cluster-specific issues.
 | [docs/comparison.md](docs/comparison.md) | How saved runs are selected and compared |
 | [docs/processes_results_report.ipynb](docs/processes_results_report.ipynb) | Process-pool design, measurements, profiles and analysis |
 | [docs/dask_results_report.ipynb](docs/dask_results_report.ipynb) | The validated Python 3.12 Dask campaign and analysis |
-| [docs/polars.md](docs/polars.md) | The Polars version: design, inputs and limitations |
+| [docs/polars_results_report.ipynb](docs/polars_results_report.ipynb) | Original Polars threads: measurements, profiles and analysis |
+| [docs/polars_processes_results_report.ipynb](docs/polars_processes_results_report.ipynb) | Polars processes: measurements, profiles and analysis |
+| [docs/sequential_results_report.ipynb](docs/sequential_results_report.ipynb) | Historical sequential baseline and workload characterization |
 | [docs/weak_scaling.md](docs/weak_scaling.md) | Weak-scaling inputs, queue settings and metrics |
 | [docs/profiling.md](docs/profiling.md) | The two profiling modes |
 | [docs/how_to_add_a_version.md](docs/how_to_add_a_version.md) | Adding a new version to the comparison |

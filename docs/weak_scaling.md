@@ -203,3 +203,49 @@ configuration in `submitted.csv`, so the launcher skips it there):
     .venv/bin/python scripts/analysis/weak_scaling_comparison.py --dir results_test/weak_batch96
 
 Use `--batch-size 16777216` and another folder for the 16 MiB control.
+
+## Polars processes: prediction before the runs
+
+Written on 10 Dec 2026, before the weak-scaling jobs of this version were submitted. The process-based
+Polars version (`scripts/run_polars_processes.py`) has a strong-scaling campaign (job 44220) and no
+weak-scaling runs yet. Its series uses the launcher of section 2 with `VERSIONS=polars_processes`: the
+same inputs, references, CPUs per worker and repetitions as the other versions, and no change in code.
+
+Hypothesis: of the three causes that make the time of the process pool grow with p, this version keeps
+two and loses one.
+
+- Serial stages, kept: `table_s + write_s` is the same code in one process, 0.64 s on 200,000 reviews
+  and 14.09 s on 6,400,000 (sequential rows of the saved table).
+- Slower workers, kept: in job 44220 a review cost 295 microseconds of worker time with 1 process and
+  364 with 32 (worker time per review = (workers x compute_s - idle_s) / reviews).
+- Idle workers, lost: its tasks have at most 1,024 reviews, nearly 200 per worker at every size, so a
+  worker with slow tasks does fewer of them. Job 44220 measured an idle share of 0.15 % with 1 process
+  and 1.0 % with 32; the process pool has 17 % with 2 workers and 18.9 % with 32 in the saved weak table.
+
+Model: T(p) = 200,000 x c(p) / (1 - idle_share(p)) + table_s + write_s, with c(p) the worker time per
+review.
+
+| p | 1 | 2 | 4 | 8 | 16 | 32 |
+|---|---:|---:|---:|---:|---:|---:|
+| `table_s + write_s`, measured (s) | 0.64 | 1.31 | 2.60 | 4.83 | 8.53 | 14.09 |
+| T with c(p) growing as in the pool's strong scaling (s) | 59.8 | 60.6 | 62.5 | 65.4 | 72.6 | 82.3 |
+| T with c(p) of its own strong scaling (s) | 59.8 | 61.4 | 63.1 | 76.3 | 80.4 | 87.7 |
+| Predicted efficiency | 1.00 | 0.97-0.99 | 0.95-0.96 | 0.78-0.91 | 0.74-0.82 | 0.68-0.73 |
+| Limit set by the serial stages | 1.00 | 0.99 | 0.97 | 0.93 | 0.88 | 0.82 |
+| Process pool, measured | 1.00 | 0.83 | 0.74 | 0.72 | 0.63 | 0.64 |
+
+c(p) of its own strong scaling (job 44220): 295.1, 300.1, 302.0, 356.4, 357.5 and 364.4 microseconds
+with 1 to 32 processes. In the pool's strong scaling (jobs 43156 to 43230) it is 298.8, 299.4, 302.9,
+306.0, 322.9 and 341.9; the first predicted row applies that growth to 295.1. The idle share is the one
+of job 44220 in both rows.
+
+The prediction is wrong if the idle share passes about 5 % at any p, if the efficiency with 32 workers
+is at or below the 0.64 of the process pool, or if the efficiency with 2 workers is below about 0.95.
+
+The range is wide with 8 and 16 workers because the saved runs disagree on c(p) there. In job 44220 it
+jumps from 302 to 356 microseconds between 4 and 8 processes, in all five repetitions; that campaign ran
+every configuration inside one allocation of 64 CPUs, and this launcher submits one job per
+configuration. In the saved weak runs of the process pool a review cost about 300 microseconds in two
+repetitions with 4 workers and 363 to 376 in the other three, and 328 to 384 with 8 and 16 workers.
+Both predicted rows assume about 300 microseconds with 4 workers; the slow group would give 75 s
+(efficiency 0.79). The series shows which cost a review has when every configuration is its own job.

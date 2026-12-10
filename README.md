@@ -74,9 +74,10 @@ Speedups computed against one or the other differ by about 4 %. See the notebook
   1.05 % of the sequential run) is done by one process, so no number of workers can exceed
   about 24 times at 32 workers. The measured serial fraction at 32 workers is about 1.6 %.
 - **The rest of the loss is workers waiting for each other.** At 32 workers the workers are
-  idle 14 % (processes) and 18 % (Dask) of the compute stage. Control runs with equal-sized
-  tasks did not remove the waiting, and smaller tasks (16 MiB) reduced it from 19 % to 6.5 %
-  (weak scaling, 32 workers): the cause is uneven task times, not empty slots in the last round.
+  idle 14 % (processes) and 18 % (Dask) of the compute stage. A control run with 96 tasks
+  (three full rounds of 32) did not remove the waiting, and smaller tasks (16 MiB) reduced it
+  from 19 % to 6.5 % (weak scaling, 32 workers): the cause is uneven task times, not empty
+  slots in the last round.
 
 The full explanation, with figures, is in the notebook (see
 [Analysis notebook](#analysis-notebook)) and in the documents listed in the
@@ -261,14 +262,29 @@ logs. Use `--runs` with specific file patterns to select historical jobs. See
 
 ## Weak scaling
 
-Weak scaling increases reviews with workers (default final experiment: 200,000 reviews per
-worker). Prepare the matching JSON/Parquet inputs once, then reuse them. The preparation runs
+Weak scaling increases reviews with workers (final experiment: 200,000 reviews per worker).
+The saved experiment is in `results/final/weak/`. Its table and plot are rebuilt from the saved
+timing rows, without running anything again, with:
+
+```bash
+python scripts/analysis/weak_scaling_comparison.py
+```
+
+To run the experiment again, write to a new folder (`results_test/weak_repro` below, which Git
+ignores). `results/final/weak/submitted.csv` lists the 24 saved configurations, so with
+`OUT_ROOT=results/final/weak` the launcher skips all of them, and new runs must not be mixed
+with the saved ones.
+
+Prepare the matching JSON/Parquet inputs once, then reuse them. The preparation runs
 Python through Slurm to allocate resources; it does not benchmark the sentiment runners.
 
 ```bash
 FULL=$HOME/data/yelp/yelp_academic_dataset_review.json DATA=$HOME/data/yelp/weak \
-  OUT=results/final/weak N_PER_WORKER=200000 sbatch jobs/make_weak_inputs.sbatch
+  OUT=results_test/weak_repro N_PER_WORKER=200000 sbatch jobs/make_weak_inputs.sbatch
 ```
+
+The job writes `results_test/weak_repro/inputs.csv`. Its `sha256` column can be compared with
+`results/final/weak/inputs.csv` to check that the samples are the saved ones.
 
 After preparation, create the sequential reference of each input size: the same launcher
 with only the sequential version, which runs one worker on each prepared sample. Use a
@@ -293,13 +309,16 @@ and that the folder has one file per size. Then submit the weak experiment and, 
 completion, analyze it:
 
 ```bash
-DATA=$HOME/data/yelp/weak OUT_ROOT=results/final/weak N_PER_WORKER=200000 \
+DATA=$HOME/data/yelp/weak OUT_ROOT=results_test/weak_repro N_PER_WORKER=200000 \
   REFERENCE_DIR=$HOME/scratch/weak_refs_tables bash jobs/submit_weak.sh
-python scripts/analysis/weak_scaling_comparison.py
+python scripts/analysis/weak_scaling_comparison.py --dir results_test/weak_repro
 ```
 
 The weak launcher submits what fits its queue limit; rerun it to submit remaining
-configurations. See [weak-scaling inputs, queue settings and metrics](docs/weak_scaling.md).
+configurations, or add `WAIT=1` to keep it waiting for room. The table and the plot of the
+new runs go to `results_test/weak_repro/summaries/`. See
+[weak-scaling inputs, queue settings and metrics](docs/weak_scaling.md), which also has a
+test with 200 reviews per worker.
 
 ## Where the results are saved
 

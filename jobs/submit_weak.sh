@@ -14,12 +14,19 @@
 # $OUT_ROOT/submitted.csv, and stops. Run it again later: it skips what is in
 # submitted.csv and goes on with the rest. WAIT=1 keeps it waiting for room
 # instead.
+# Every parallel run is validated, so REFERENCE_DIR must hold sequential_n<reviews>.csv
+# for every size (docs/weak_scaling.md, section 2, shows how to make them). Give DATA in
+# the command, even for a test: the cluster defines DATA=/data for every user.
 # Example that only prints what it would submit:
-#   DRY_RUN=1 bash jobs/submit_weak.sh
-# Example for a test, after making the test inputs:
-#   VERSIONS=template WORKER_LIST="1 2" REPS=1 bash jobs/submit_weak.sh
-# Example for the real runs:
-#   DATA=$HOME/data/yelp/weak OUT_ROOT=results/final/weak N_PER_WORKER=200000 bash jobs/submit_weak.sh
+#   DRY_RUN=1 DATA=$HOME/scratch/weak_test REFERENCE_DIR=$HOME/scratch/weak_test_refs_tables bash jobs/submit_weak.sh
+# Example for a test, after making the test inputs and their references:
+#   DATA=$HOME/scratch/weak_test REFERENCE_DIR=$HOME/scratch/weak_test_refs_tables \
+#     VERSIONS=template WORKER_LIST="1 2" REPS=1 bash jobs/submit_weak.sh
+# Example for the real runs. results/final/weak holds the saved experiment, and its
+# submitted.csv makes this script skip the 24 saved configurations, so a new run of
+# the experiment goes to another OUT_ROOT:
+#   DATA=$HOME/data/yelp/weak OUT_ROOT=results_test/weak_repro N_PER_WORKER=200000 \
+#     REFERENCE_DIR=$HOME/scratch/weak_refs_tables bash jobs/submit_weak.sh
 # The best configuration of a version (from its owner) goes in EXTRA_<version>:
 #   EXTRA_processes="--batch-size 67108864" VERSIONS=processes bash jobs/submit_weak.sh
 
@@ -30,7 +37,7 @@ set -euo pipefail
 # command without editing this file. The defaults are for tests; give other
 # values for the real runs: N_PER_WORKER is 200000 reviews per worker, DATA is
 # $HOME/data/yelp/weak (made by make_weak_inputs.sbatch), and OUT_ROOT is
-# results/final/weak.
+# results/final/weak for the saved experiment, or a new folder to run it again.
 VERSIONS=${VERSIONS:-"sequential processes dask polars"}
 WORKER_LIST=${WORKER_LIST:-"1 2 4 8 16 32"}
 REPS=${REPS:-1-5}

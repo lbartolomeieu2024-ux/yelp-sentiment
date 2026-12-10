@@ -126,9 +126,6 @@ notebooks/            analysis notebook that rebuilds every table and figure fro
 results/final/        saved measurements, grouped by approach (see below)
 ```
 
-`scripts/old/` and `jobs/old/` hold historical implementations that are outside the current
-workflow.
-
 ## Setup and inputs
 
 Use Linux or WSL on Windows (the shared CSV writing uses Linux file locks). From the
@@ -146,7 +143,7 @@ with the cluster's `python3.12`: it is a beta (3.12.0b2) and `pyarrow` cannot be
 it. VADER scores are sums of floating point numbers, so a sequential reference and the
 parallel runs validated against it must be produced with the same Python version. The saved
 Dask campaign in `results/final/dask/python312_*` was run under Python 3.12.15, in its own
-environment (see [its report](docs/member_e_python312_results.md)).
+environment (see [its report](docs/dask_results_report.ipynb)).
 
 Data is outside Git. On the cluster the shared job defaults to:
 
@@ -425,13 +422,11 @@ errors; they may miss full-data memory or cluster-specific issues.
 | Document | What it covers |
 |---|---|
 | [docs/comparison.md](docs/comparison.md) | How saved runs are selected and compared |
-| [docs/processes.md](docs/processes.md) | The process-pool version: design decisions, how to run it, results and limitations |
-| [docs/member_e_dask.md](docs/member_e_dask.md) | The Dask version: implementation and how to run it on the cluster |
-| [docs/member_e_python312_results.md](docs/member_e_python312_results.md) | The validated Dask campaign under Python 3.12 |
+| [docs/processes_results_report.ipynb](docs/processes_results_report.ipynb) | Process-pool design, measurements, profiles and analysis |
+| [docs/dask_results_report.ipynb](docs/dask_results_report.ipynb) | The validated Python 3.12 Dask campaign and analysis |
 | [docs/polars.md](docs/polars.md) | The Polars version: design, inputs and limitations |
 | [docs/weak_scaling.md](docs/weak_scaling.md) | Weak-scaling inputs, queue settings and metrics |
 | [docs/profiling.md](docs/profiling.md) | The two profiling modes |
-| [docs/profiling_sample.md](docs/profiling_sample.md) | Sequential baseline and profiling on a sample |
 | [docs/how_to_add_a_version.md](docs/how_to_add_a_version.md) | Adding a new version to the comparison |
 | [docs/license.md](docs/license.md) | Dataset licence review |
 | [results/final/README.md](results/final/README.md) | Index of the saved campaigns |

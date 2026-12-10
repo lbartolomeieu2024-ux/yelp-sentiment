@@ -5,8 +5,6 @@ and VERSION differ. The main process cuts the JSON file into byte ranges of --ba
 bytes. Each worker reads ITS range, scores it and returns a small partial table, so only
 (path, start, end) travels to the workers. The main process merges the partials in range
 order as they arrive, while the workers are still scoring later ranges.
-The previous script (with the pool-only metrics CSV used for the pilot runs in
-results/pilot/) is kept as scripts/old/run_processes_pilot.py.
 """
 import os
 import sys

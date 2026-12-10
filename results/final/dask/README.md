@@ -26,23 +26,13 @@ were validated against the full sequential table.
 
 The speedups against the sequential baseline are in `../strong_scaling/`.
 
-## Earlier campaign (superseded)
+## Historical campaign
 
-Jobs 42449 to 42453 (2, 4, 8, 16 and 32 workers, five repetitions each) were run under
-Python 3.11. VADER scores are sums of floating-point numbers, so their outputs differ in the
-last digits from the Python 3.12 reference (on a near-zero review the sign even flips) and
-do not validate against it. They are kept for reference only:
+The Python 3.11 campaign (jobs 42449 to 42453) is documented in
+[extra/handover_20261205/](extra/handover_20261205/README.txt). It includes the
+original reports, measurements, logs, partition tuning, submission record and
+SHA-256 evidence manifest. The historical campaign is not used as current strong-scaling evidence.
 
-- `timings/job<id>/runs.csv`: the original five-row measurement file, unchanged.
-- `timings/job<id>/*_time_v.txt`: unchanged resource reports.
-- `slurm_logs/`: original campaign logs, including validation job 42454.
-- `job_log.txt`: a copy of the supplied submission TSV, not fresh Slurm accounting.
-- `summaries/`: copies of the supplied CSV tables and figure exports.
-- `extra/handover_20261205/`: the complete original handover, unchanged. Its relative
-  evidence paths and SHA256 manifest remain valid.
-
-The analysis scripts keep the newest job of each configuration, so the earlier campaign is
-replaced automatically by the Python 3.12 one. `extra/` is excluded from the automatic
-comparison.
-
+The current report is [the Dask notebook](../../../docs/dask_results_report.ipynb).
+`extra/` remains excluded from the automatic comparison.
 New full-data jobs should use `OUT=results/final/dask`.

@@ -13,12 +13,11 @@ taken on the cluster node `fortran`.
 | [weak/](weak/README.md) | Increasing input sizes for all approaches |
 | strong_scaling/ | Combined strong-scaling table, overheads and figure of all approaches |
 
-Two further folders next to `final/` belong to the weak-scaling analysis:
+The retained batch-size control folders next to `final/` belong to the weak-scaling analysis:
 
 | Folder | Contents |
 |---|---|
 | `../weak_batch96/`, `../weak_batch16/` | Control runs of the process pool at 32 workers on 6.4 million reviews, with 96 equal tasks and with 16 MiB tasks |
-| `../weak_pre_idle/` | Earlier weak-scaling runs of the process pool, made before idle time was measured and replaced by newer ones |
 
 ## Common layout
 
@@ -33,7 +32,6 @@ Two further folders next to `final/` belong to the weak-scaling analysis:
   sample/profiles/python/     # optional Python profiles
   sample/profiles/syscalls/   # optional syscall profiles
   summaries/                  # derived tables and figures, when supplied
-  old/                        # previous or failed campaigns, when supplied
   extra/                      # supporting material outside the common layout
 ```
 
@@ -50,12 +48,12 @@ sample profiles and a short report.
 
 | Experiment | Selected job IDs | Status |
 |---|---|---|
-| Processes, full data | 43156, 43171, 43201, 43217, 43222, 43230 | Five repetitions at 1/2/4/8/16/32 workers, with worker idle time measured; the earlier campaign (jobs 42662, 42718, 42753, 42767, 42790, 42812) stays in `processes/timings/` and is superseded |
+| Processes, full data | 43156, 43171, 43201, 43217, 43222, 43230 | Five repetitions at 1/2/4/8/16/32 workers, with worker idle time measured |
 | Sequential for processes | 42614 | Five repetitions; the correctness reference was job 41564 |
-| Dask, full data | 43625, 43657, 43723, 43732, 43740, 43745 | Five repetitions at 1/2/4/8/16/32 workers under Python 3.12; all 30 outputs validated against the full sequential table. It replaces the earlier campaign (jobs 42449 to 42453, Python 3.11), kept for reference |
+| Dask, full data | 43625, 43657, 43723, 43732, 43740, 43745 | Five repetitions at 1/2/4/8/16/32 workers under Python 3.12; all 30 outputs validated against the full sequential table. It replaces the Python 3.11 campaign, retained once in `dask/extra/handover_20261205/` |
 | Polars and sequential, full data | 42442 | Five repetitions per configuration in one allocation; validation passed |
 | Polars processes and sequential, full data | 44220 | Five repetitions at 1/2/4/8/16/32 processes plus five sequential runs; 34 validation passes. Both 100k profiles also passed |
-| Weak scaling | See `weak/submitted.csv` | Current selections under `weak/n<reviews>/`; older campaigns under `weak/old/` |
+| Weak scaling | See `weak/submitted.csv` | Current selections under `weak/n<reviews>/` |
 | Weak-scaling control runs | 43439 (96 tasks), 43449 (16 MiB tasks) | Process pool, 32 workers, 6.4 million reviews; the idle share falls from 19 % to 6.5 % with 16 MiB tasks |
 
 Sequential baselines remain with their campaigns; their presence does not make different
@@ -82,8 +80,7 @@ For new shared-job submissions, set `OUT=results/final/<approach>` for full data
 `OUT=results/final/<approach>/sample` for sample runs. Set the same `OUT` for a campaign's
 sequential baseline. Weak jobs use `OUT_ROOT=results/final/weak`.
 
-The summary CSVs, plots and handover documents inside an approach folder are snapshots of
-the campaign they were made from. They are not regenerated automatically and can predate newer
+Summary CSVs, plots and handover documents are snapshots of the campaign they were made from. They are not regenerated automatically and can predate newer
 results; the combined tables are in `strong_scaling/` and are rebuilt by running the script
 above. Material in `extra/` is retained for reference and reproducibility and is not added
 to benchmark input automatically. Yelp input data and large validation tables stay outside

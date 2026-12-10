@@ -1,6 +1,0 @@
-PASS: 2 vs 4 workers: 3,404,085 matching groups.
-PASS: 2 vs 8 workers: 3,404,085 matching groups.
-PASS: 2 vs 16 workers: 3,404,085 matching groups.
-PASS: 2 vs 32 workers: 3,404,085 matching groups.
-PASS: all five fresh saved full-data tables match.
-DONE: all 25 fresh runs and output validation completed.

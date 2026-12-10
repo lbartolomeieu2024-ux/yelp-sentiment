@@ -1,8 +1,7 @@
 """Sequential baseline (Member C): read -> score -> aggregate on one core.
 
 Built from scripts/run_template.py: only section 4 (the engine) and VERSION differ.
-Every speedup is computed against this script. For the step-by-step profiling
-(read-only and score-only modes) see scripts/old/run_sequential_profile.py.
+This script supplies the sequential reference used by the shared validation workflow.
 """
 import os
 import sys

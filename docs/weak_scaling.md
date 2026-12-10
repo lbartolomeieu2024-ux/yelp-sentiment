@@ -91,7 +91,7 @@ the sequential one, and when the runs come from more than one node. Nothing is r
   collecting and merging its results), anything the workers share (memory, caches, cores), and the second
   hardware thread of a core. `idle_share`, `merge_s` and `score_us_per_review` separate these.
 - The label `cache=warm` must be true. The first read of 100,000 reviews took 6.0 s, later reads 0.35-0.46 s
-  (`docs/profiling_sample.md`); on 200,000 reviews that is about 12 s of an 80 s run. Look at `read_s` when the
+  ([historical profiling analysis](https://github.com/lbartolomeieu2024-ux/yelp-sentiment/blob/663a743d3887a6d38157376b6e0837309cc4c25a/docs/profiling_sample.md)); on 200,000 reviews that is about 12 s of an 80 s run. Look at `read_s` when the
   first repetition of a configuration is the slow one.
 
 ## Sequential references for automatic validation
@@ -109,10 +109,8 @@ Tables from new shared-job submissions live in unique job-ID folders under
 
 New job measurements are saved under `n<reviews>/timings/job<id>/`; profiling runs use `n<reviews>/profiles/<python|syscalls>/job<id>/`. The comparison writes its table and plot under `summaries/`. Older `n<reviews>/runs.csv` files remain readable; select either old or new runs with `--runs` if both contain the same repetitions.
 
-The earlier `weak_contended/` and `weak_contended_2/` campaigns are preserved at
-`results/final/weak/old/contended/` and `results/final/weak/old/contended_2/`.
-The default comparison reads the direct `n<reviews>/` folders and excludes these
-archives. Supporting material outside the shared layout belongs in `extra/`.
+The default comparison reads the active `n<reviews>/` folders.
+The batch-size control experiments below provide additional measurements.
 See [the weak results index](../results/final/weak/README.md).
 
 ## Batch-size control runs (p = 32)

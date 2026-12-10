@@ -1,2 +1,0 @@
-ERROR: full input not found: /home/pc28/data/yelp/yelp_academic_dataset_review.json
-Sample Parquet must be converted from the same sample_10k.json; use INPUT_JSON/INPUT_PARQUET for custom paths.

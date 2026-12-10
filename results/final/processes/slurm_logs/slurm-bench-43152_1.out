@@ -1,5 +1,0 @@
-output=/home/pc28/scratch/yelp_tables/job43152/sequential_w1_rep1.csv reference=
-dataset=full input=/home/pc36/data/yelp/yelp_academic_dataset_review.json n_reviews=all profile=off
-timings=results/final/timings/job43152/sequential_w1_rep1.csv
-job=43152 version=sequential rep=1 workers=1 cpus=2 node=fortran | load: 2.62 2.90 3.01 3/5233 2075987
-slurmstepd-fortran: error: *** JOB 43152 ON fortran CANCELLED AT 2026-12-06T11:22:38 ***

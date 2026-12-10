@@ -1,2 +1,0 @@
-version,workers,n_reviews,repetition,elapsed_s,read_s,score_s,aggregate_s,node,slurm_job_id,node_load,date
-processes,8,6990280,1,729.854,58.201,4428.138,135.954,fortran,29819,1.06,2026-11-14T18:55:39

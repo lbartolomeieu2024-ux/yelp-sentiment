@@ -1,3 +1,0 @@
-headers equal: True
-rows compared: 3404085 differing rows: 0
-TABLES MATCH: True

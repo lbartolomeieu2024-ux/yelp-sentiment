@@ -1,2 +1,0 @@
-version,workers,n_reviews,repetition,elapsed_s,read_s,score_s,aggregate_s,startup_s,compute_s,merge_s,table_s,write_s,idle_s,config,cpus,cache,node,slurm_job_id,node_load,date
-polars,4,800000,1,256.268,0.193,252.192,0.5466,0.167,252.932,0.0,1.919,1.417,nan,timing=elapsed;warmup=synthetic;scoring=map_elements,8,warm,fortran,41283,345.92,2026-12-01T17:20:51

@@ -1,4 +1,0 @@
-version,workers,n_reviews,repetition,elapsed_s,read_s,score_s,aggregate_s,node,slurm_job_id,node_load,date
-sequential,1,100000,1,50.923,6.018,44.408,0.1531,julia,29163,10.62,2026-11-13T17:21:18
-sequential,1,100000,1,169.382,0.853,167.775,0.1731,julia,29163,7.63,2026-11-13T17:28:33
-sequential,1,100000,1,45.049,0.617,43.963,0.1513,julia,29163,10.62,2026-11-13T17:29:18

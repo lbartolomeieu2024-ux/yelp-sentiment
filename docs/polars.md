@@ -126,8 +126,7 @@ Summary tables go to
 `~/scratch/yelp_tables/job<array-job-id>/polars_w<workers>_rep<rep>.csv`; resource reports
 go beside their timing CSVs; profiling runs use `$OUT/profiles/<python|syscalls>/job<id>/`. The shared job requests the `fortran` node, twice the
 worker count in Slurm CPUs, and the same memory rule as the other versions.
-The older `jobs/old/polars.sbatch` remains available, but the shared job is the
-comparison setup. Run a memory pilot before full-data measurements.
+The shared job is the comparison setup. Run a memory pilot before full-data measurements.
 
 For the later pandas-versus-Polars experiment, the teacher requires both
 versions in the **same Slurm job, on the same node, with the same CPUs**, with

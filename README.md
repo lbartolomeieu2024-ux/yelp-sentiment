@@ -4,19 +4,19 @@ Operating Systems and Parallel Computing group project at IE University.
 
 The project scores about 7 million Yelp reviews with the VADER sentiment model and
 summarises the sentiment of each business month by month. The same computation is
-implemented four times, so that the only thing that changes between runs is the way the
-work is executed:
+implemented with the following execution models:
 
 | Version | How the work is shared | Script |
 |---|---|---|
 | **Sequential** | One process does everything (the baseline) | `scripts/run_sequential.py` |
 | **Processes** | A pool of worker processes, each reading byte ranges of the JSON file | `scripts/run_processes.py` |
 | **Dask** | A scheduler sends one Parquet file at a time to worker processes | `scripts/run_dask.py` |
-| **Polars** | A table library with its own threads; VADER still runs in Python | `scripts/run_polars.py` |
+| **Polars threads** | A table library with its own threads; VADER still runs in Python | `scripts/run_polars.py` |
+| **Polars processes** | Independent processes read and score distinct Parquet batches, with one computational thread each | `scripts/run_polars_processes.py` |
 
-All four use the same arguments, the same stage timers and the same output validation, and
-they are compared in strong scaling (fixed problem, more workers) and weak scaling (problem
-grows with the workers).
+All versions use the shared arguments, stage timers and output validation.
+Strong scaling compares all five implementations on a fixed problem. Weak scaling
+compares the original four as the problem grows with the workers.
 
 ## Contents
 
@@ -238,6 +238,7 @@ After the jobs finish, build the comparison table and runtime/speedup plots:
 
 ```bash
 python scripts/analysis/strong_scaling_all.py
+# The combined table and plot include Polars threads and Polars processes separately.
 # For one approach and its saved sequential baseline:
 python scripts/analysis/strong_scaling_comparison.py --dir results/final/polars
 # For a sample experiment (its results are in results/final/sample); with fewer than five

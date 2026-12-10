@@ -60,11 +60,12 @@ Sequential baselines remain with their campaigns; their presence does not make d
 allocations or input representations interchangeable. Two sequential baselines of the full
 data exist: job 42614 (median 2,191.5 s) and job 42442 (median 2,104.4 s, measured in the same
 allocation as Polars). Speedups computed against one or the other differ by about 4 %. The
-all-approach comparator selects the newest sequential job globally, which is job 42614. For a
+all-approach comparator selects the newest sequential job globally. For a
 campaign-specific comparison, choose its sequential and candidate files explicitly with
 `--runs`. Job 44220 now adds a newer paired sequential baseline (median
-2,095.534 s); automatic newest-job selection will use it. The combined script
-still needs support for the `polars_processes` version before including its curve.
+2,095.534 s), currently selected by the combined comparison. Its table, overhead
+summary and plots include `polars` (threads) and `polars_processes` as separate
+implementations. Regenerate the saved snapshots with the analysis command below.
 
 ## Analysis and future runs
 

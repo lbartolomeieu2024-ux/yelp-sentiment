@@ -1,4 +1,4 @@
-"""Strong scaling of all four versions in one table and one figure.
+"""Strong scaling of all implementations in one table and one figure.
 
 Run from the repository root:
   python scripts/analysis/strong_scaling_all.py
@@ -35,13 +35,14 @@ import numpy as np
 import pandas as pd
 
 FULL = 6_990_280
-VERSIONS = ["processes", "dask", "polars"]          # sequential is the baseline
+VERSIONS = ["processes", "dask", "polars", "polars_processes"]
 STYLE = {                                             # fixed colour + marker per version
     "processes": ("#257de0", "o", "Processes"),
     "dask": ("#f47230", "s", "Dask"),
-    "polars": ("#00b894", "^", "Polars"),
+    "polars": ("#00b894", "^", "Polars threads"),
+    "polars_processes": ("#8e44ad", "D", "Polars processes"),
 }
-SKIP = ("/old/", "/extra/", "/reports/", "/daytime_runs/", "/sample/", "/weak/", "/profiles/")
+SKIP = ("/old/", "/extra/", "/reports/", "/daytime_runs/", "/sample/", "/weak/", "/profile/", "/profiles/")
 DEFAULT_EXTRA = []
 
 
@@ -82,6 +83,7 @@ def summarise(df, reps):
     if seq.empty:
         raise SystemExit("No sequential baseline found.")
     t1 = seq["elapsed_s"].median()
+    baseline_job = int(seq["jobkey"].iloc[0]) or int(seq["slurm_job_id"].iloc[0])
     serial = (seq["table_s"] + seq["write_s"]).median()
     s_prof = serial / t1
     rows = []
@@ -91,7 +93,7 @@ def summarise(df, reps):
         rows.append(dict(
             version=version, workers=int(n), runs=len(g), median_s=t,
             min_s=g["elapsed_s"].min(), max_s=g["elapsed_s"].max(),
-            speedup=speed, efficiency=speed / n,
+            speedup=speed, efficiency=speed / n, baseline_s=t1, baseline_job=baseline_job,
             serial_fraction=(1 / speed - 1 / n) / (1 - 1 / n) if n > 1 else np.nan,
             amdahl_ceiling=1 / (s_prof + (1 - s_prof) / n),
             complete=len(g) >= reps, job=int(g["jobkey"].iloc[0]) or int(g["slurm_job_id"].iloc[0]),
@@ -127,8 +129,10 @@ def plot(table, t1, s_prof, out):
         ax_s.plot(g["workers"], g["speedup"], marker=marker, color=color, lw=2, ms=7, label=label)
         ax_e.plot(g["workers"], g["efficiency"], marker=marker, color=color, lw=2, ms=7, label=label)
         last = g.iloc[-1]                                  # direct label at the last point
+        label_offset = {"processes": (6, -17), "dask": (6, -3),
+                        "polars": (6, -3), "polars_processes": (6, 9)}[v]
         ax_s.annotate(f"{last['speedup']:.1f}", (last["workers"], last["speedup"]),
-                      textcoords="offset points", xytext=(6, -3), fontsize=9, color="#2b2b2b")
+                      textcoords="offset points", xytext=label_offset, fontsize=9, color=color)
     for ax in (ax_t, ax_s):
         ax.set_xscale("log", base=2)
         ax.set_yscale("log", base=2)
@@ -139,7 +143,7 @@ def plot(table, t1, s_prof, out):
                      (ax_s, "Speedup  S = T(1) / T(n)"), (ax_e, "Efficiency  E = S / n")):
         ax.set_xticks(workers)
         ax.set_xticklabels([str(w) for w in workers])
-        ax.set_xlabel("Workers n")
+        ax.set_xlabel("Workers n (Polars threads; otherwise processes)", fontsize=9)
         ax.set_ylabel(ylab)
         ax.grid(alpha=0.25)
         for s in ("top", "right"):
@@ -175,7 +179,8 @@ def main():
     over.round(3).to_csv(out / "strong_scaling_all_overheads.csv", index=False)
     plot(table, t1, s_prof, out / "strong_scaling_all.png")
 
-    print(f"T(1) sequential = {t1:,.1f} s;  serial part (table + write) = {s_prof:.2%}")
+    baseline_job = int(table["baseline_job"].iloc[0])
+    print(f"T(1) sequential job {baseline_job} = {t1:,.1f} s;  serial part (table + write) = {s_prof:.2%}")
     show = table[["version", "workers", "runs", "median_s", "speedup", "efficiency", "serial_fraction", "amdahl_ceiling"]]
     print(show.to_string(index=False, float_format=lambda x: f"{x:,.3f}"))
     missing = [v for v in VERSIONS if v not in set(table["version"])]

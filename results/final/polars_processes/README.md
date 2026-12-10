@@ -80,5 +80,6 @@ could not be retrieved after completion; the original progress logs and Slurm
 accounting are included. All 118 archive files were imported unchanged.
 
 Large summary tables stay in cluster scratch storage; input datasets are not
-included. The combined strong-scaling script still needs to include the new
-`polars_processes` version before regenerating its shared comparison figures.
+included. The combined strong-scaling script includes `polars_processes` as a
+separate implementation from Polars threads. Run
+`python scripts/analysis/strong_scaling_all.py` to regenerate the shared comparison.

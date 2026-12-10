@@ -104,7 +104,8 @@ def test_combined_comparison_excludes_archived_and_supporting_copies(tmp_path):
     active.mkdir(parents=True)
     runs.to_csv(active / "runs.csv", index=False)
     for location in ("dask/old", "dask/extra/handover", "dask/reports", "dask/sample",
-                     "weak/n6990280", "dask/profiles/python", "processes/daytime_runs"):
+                     "weak/n6990280", "dask/profiles/python", "processes/daytime_runs",
+                     "polars_processes/profile"):
         archived = tmp_path / location / "timings" / "job999"
         archived.mkdir(parents=True)
         runs.assign(elapsed_s=999, slurm_job_id=999).to_csv(archived / "runs.csv", index=False)
@@ -133,3 +134,38 @@ def test_combined_comparison_reads_multirow_dask_and_single_row_polars_files(tmp
     loaded = combined.load(str(tmp_path), [])
     assert loaded.groupby("version").size().to_dict() == {"dask": 5, "polars": 5}
     assert loaded.groupby("version")["elapsed_s"].median().to_dict() == {"dask": 50, "polars": 50}
+
+
+@pytest.mark.parametrize("new_repetitions", [2, 5])
+def test_combined_keeps_both_polars_versions_and_newest_baseline(tmp_path, new_repetitions):
+    pytest.importorskip("matplotlib")
+    from scripts.analysis import strong_scaling_all as combined
+
+    runs = measurements(tmp_path).assign(n_reviews=combined.FULL, slurm_job_id=100)
+    sequential = runs[runs.version == "sequential"].copy()
+    candidate = runs[runs.version == "dask"].copy()
+    submissions = [
+        ("polars", 100, candidate.assign(version="polars", elapsed_s=50)),
+        ("polars_processes", 200, candidate.assign(version="polars_processes", elapsed_s=25)),
+        ("polars_processes", 300, candidate.iloc[:new_repetitions].assign(version="polars_processes", elapsed_s=20)),
+        ("processes", 100, sequential),
+        ("polars_processes", 300, sequential.assign(elapsed_s=95)),
+    ]
+    for approach, job, frame in submissions:
+        folder = tmp_path / approach / "timings" / f"job{job}"
+        folder.mkdir(parents=True, exist_ok=True)
+        for row in frame.assign(slurm_job_id=job).to_dict("records"):
+            name = f"{row['version']}_w{row['workers']}_rep{row['repetition']}.csv"
+            pd.DataFrame([row]).to_csv(folder / name, index=False)
+
+    selected = combined.latest_job(combined.load(str(tmp_path), []))
+    baseline, _, table, overheads = combined.summarise(selected, reps=5)
+    table = table.set_index("version")
+    assert baseline == 95
+    assert set(table.index) == {"polars", "polars_processes"}
+    assert set(table.baseline_job) == {300}
+    assert table.loc["polars", "speedup"] == 1.9
+    assert table.loc["polars_processes", "speedup"] == 4.75
+    assert table.loc["polars_processes", "runs"] == new_repetitions
+    assert bool(table.loc["polars_processes", "complete"]) == (new_repetitions == 5)
+    assert set(overheads.version) == {"sequential", "polars", "polars_processes"}

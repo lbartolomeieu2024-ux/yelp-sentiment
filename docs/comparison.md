@@ -3,20 +3,36 @@
 Each shared job saves one measurement per repetition. The analysis reads those
 measurements after the jobs finish; it does not rerun scoring or validation.
 
-Committed results now use approach folders: `results/final/processes/`, `dask/`
-and `polars/`; weak-scaling results remain under `results/final/weak/`.
+Committed results use approach folders: `results/final/processes/`, `dask/`,
+`polars/` and `polars_processes/`; weak-scaling results remain under `results/final/weak/`.
 See [the results index](../results/final/README.md) for current campaigns.
 The layout below is relative to an approach folder when `OUT` is set there.
 For example, use `--dir results/final/polars` with the regular comparator.
 `strong_scaling_all.py` scans active approach folders together and excludes
-`old/`, `extra/`, sample, profile and weak-scaling directories. Dask's five-row
-`timings/job<id>/runs.csv` files are read directly, without also loading the
+`old/`, `extra/`, sample, profile and weak-scaling directories. The loader supports
+both multirow timing files and individual repetition CSVs, without loading the
 preserved original handover package. Existing summaries are retained snapshots.
 The combined strong-scaling outputs are saved in `results/final/strong_scaling/`.
 
+The combined comparison includes both **Polars threads** (`polars`) and
+**Polars processes** (`polars_processes`) as distinct curves. A worker means a
+Polars thread for the former and a Python process with one computational thread
+for the latter. It selects the highest job-folder number per version and worker
+count, then uses the newest sequential job as one common baseline. The selected
+baseline job and seconds are included in the comparison CSV and printed summary.
+With the current evidence, this is job 44220 at 2,095.534 seconds. Consequently,
+combined speedups can differ from reports using campaign-specific baselines.
+These are comparisons across campaigns, not measurements from one shared allocation.
+
 ```bash
+# Combined comparison, including both Polars implementations
+.venv/bin/python scripts/analysis/strong_scaling_all.py
+
 # Full data for one approach and its baseline
 .venv/bin/python scripts/analysis/strong_scaling_comparison.py --dir results/final/polars
+
+# Polars processes and its paired sequential baseline
+.venv/bin/python scripts/analysis/strong_scaling_comparison.py --dir results/final/polars_processes
 
 # Prepared sample
 .venv/bin/python scripts/analysis/strong_scaling_comparison.py --dir results/final/polars/sample

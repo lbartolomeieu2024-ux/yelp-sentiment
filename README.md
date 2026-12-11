@@ -39,24 +39,28 @@ compares all five as the problem grows with the workers.
 All measurements were taken on one cluster node (`fortran`) with the full dataset of
 6,990,280 reviews. Every number is the median of five repetitions, and every output was
 validated against the sequential result before its timing was saved.
-The sequential baseline takes **2,191.5 s** (about 36.5 minutes).
+The sequential baseline takes **2,095.5 s** (about 35 minutes): the median of five repetitions
+in job 44220, the newest sequential campaign (see the notebook, section 10).
+Every number is the median of five repetitions, and every output was validated against the
+sequential result before its timing was saved.
 
 **Strong scaling** (fixed problem; speedup = sequential time / parallel time):
 
-| Workers | Processes: time (s) | Speedup | Efficiency | Dask: time (s) | Speedup | Efficiency | Polars: time (s) | Speedup |
+| Workers | Processes: time (s) | Speedup | Efficiency | Dask: time (s) | Speedup | Efficiency | Polars threads: time (s) | Speedup |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 2,108.7 | 1.04 | 104 % | 2,202.8 | 0.99 | 99 % | 2,070.0 | 1.06 |
-| 2 | 1,070.2 | 2.05 | 102 % | 1,204.0 | 1.82 | 91 % | 2,070.2 | 1.06 |
-| 4 | 557.0 | 3.93 | 98 % | 626.6 | 3.50 | 87 % | 2,082.6 | 1.05 |
-| 8 | 298.4 | 7.34 | 92 % | 310.2 | 7.06 | 88 % | 2,112.4 | 1.04 |
-| 16 | 176.6 | 12.41 | 78 % | 175.8 | 12.47 | 78 % | 2,118.3 | 1.04 |
-| 32 | 102.5 | 21.39 | 67 % | 103.3 | 21.21 | 66 % | 2,111.5 | 1.04 |
+| 1 | 2,108.7 | 0.99 | 99.4 % | 2,202.8 | 0.95 | 95.1 % | 2,070.0 | 1.01 |
+| 2 | 1,070.2 | 1.96 | 97.9 % | 1,204.0 | 1.74 | 87.0 % | 2,070.2 | 1.01 |
+| 4 | 557.0 | 3.76 | 94.0 % | 626.6 | 3.34 | 83.6 % | 2,082.6 | 1.01 |
+| 8 | 298.4 | 7.02 | 87.8 % | 310.2 | 6.75 | 84.4 % | 2,112.4 | 0.99 |
+| 16 | 176.6 | 11.87 | 74.2 % | 175.8 | 11.92 | 74.5 % | 2,118.3 | 0.99 |
+| 32 | 102.5 | 20.45 | 63.9 % | 103.3 | 20.28 | 63.4 % | 2,111.5 | 0.99 |
 
-For Polars, "workers" are threads. A speedup slightly above the ideal at one or two workers
-comes from the baseline: the sequential and the parallel runs were measured in different job
-allocations on a shared node, and two sequential baselines exist (2,191.5 s and 2,104.4 s).
-Speedups computed against one or the other differ by about 4 %. See the notebook, section
-"Do the sequential baselines agree?".
+Polars processes (one thread per process) is not in this table: at 32 workers it takes 95.0 s,
+a speedup of 22.06 and an efficiency of 68.9 %. For Polars threads, "workers" are threads.
+The baselines differ between campaigns: the sequential runs of job 42614 have a median of
+2,191.5 s and those of job 42442 a median of 2,104.4 s. Speedups computed against those
+older baselines are up to about 5 % higher (2,191.5 s is 4.6 % above 2,095.5 s). See the notebook, section 10
+("Do the sequential baselines agree?").
 
 **Weak scaling** (200,000 reviews per worker; efficiency = time with one worker / time with
 `p` workers, 1 is ideal), at 32 workers: processes 0.64, Dask 0.65, Polars threads 0.03,
@@ -66,14 +70,15 @@ Polars processes 0.70.
 
 - **VADER is the bottleneck, and it runs in pure Python.** Python threads cannot score
   reviews in parallel (the global interpreter lock), so Polars, whose reading and grouping are
-  fast but which calls Python VADER once per review, stays between 1.04 and 1.06 times the
-  sequential speed at any thread count. Processes and Dask use separate processes and scale.
-- **Processes and Dask reach the same speed from 16 workers.** At 32 workers both are about 21
-  times faster than the sequential run (about 66-67 % efficiency). Dask is about 12 % slower
-  than the pool at 2 and 4 workers.
-- **Amdahl's law explains the ceiling.** Building and writing the final table (about 23 s,
-  1.05 % of the sequential run) is done by one process, so no number of workers can exceed
-  about 24 times at 32 workers. The measured serial fraction at 32 workers is about 1.6 %.
+  fast but which calls Python VADER once per review, stays between 0.99 and 1.01 times the
+  sequential speed at any thread count. Processes, Dask and Polars processes use separate
+  processes and scale.
+- **Processes and Dask reach the same speed from 16 workers.** At 32 workers both are about 20
+  times faster than the sequential run (about 63 % to 64 % efficiency). Dask is about 12 % slower
+  than the pool at 2 and 4 workers. Polars processes are the fastest at 32 workers (22.06 times).
+- **Amdahl's law explains the ceiling.** Building and writing the final table (about 15 s,
+  0.7 % of the sequential run) is done by one process, so no number of workers can exceed
+  about 26 times at 32 workers.
 - **The rest of the loss is workers waiting for each other.** At 32 workers the workers are
   idle 14 % (processes) and 18 % (Dask) of the compute stage. A control run with 96 tasks
   (three full rounds of 32) did not remove the waiting, and smaller tasks (16 MiB) reduced it

@@ -15,6 +15,14 @@ The last row is the sequential version measured on each sample (median of 5 runs
 `results/final/weak/summaries/weak_scaling_table.csv`): about 0.30 ms per review at every size
 (linearity 0.998-1.007).
 
+Why N = 200,000. The problem with 32 workers must fit in the real file without repeating reviews:
+32 x N <= 6,990,280, so N <= 218,446. The smallest input, 200,000 reviews, must still represent the
+full file: with the sample-size formula of `docs/profiling.md`, n = (1.96 x CV / E)^2 with CV = 1.36, a
+random sample of 200,000 reviews gives the mean cost per review within about 0.6 % at 95 % confidence.
+The measurements agree: the bytes per review are 763.4-764.3 at the six sizes, and the sequential
+version costs the same per review at every size. With this N a run with 1 worker takes about 60 s,
+against a startup of at most 0.2 s.
+
 ## 1. Inputs
 
 `jobs/make_weak_inputs.sbatch` runs `src/make_weak_inputs.py`, which uses B's `make_sample.py` and
@@ -60,7 +68,7 @@ after making the test inputs of section 1:
     DATA=$HOME/scratch/weak_test REFERENCE_DIR=$HOME/scratch/weak_test_refs_tables VERSIONS=template WORKER_LIST="1 2" REPS=1 bash jobs/submit_weak.sh
 
 The real runs (README, "Weak scaling") use `DATA=$HOME/data/yelp/weak`, `N_PER_WORKER=200000` and their own
-`REFERENCE_DIR`. The saved experiment is in `results/final/weak`: its `submitted.csv` lists the 24
+`REFERENCE_DIR`. The saved experiment is in `results/final/weak`: its `submitted.csv` lists the 30
 configurations, so the launcher skips them there. To run the experiment again, give another `OUT_ROOT`
 (the README uses `results_test/weak_repro`) and read it with `--dir`.
 
@@ -142,7 +150,7 @@ See [the weak results index](../results/final/weak/README.md).
 ## The saved runs
 
 The table and the plot in `results/final/weak/summaries/` are rebuilt from the saved timing rows by the
-first command of section 3. The rows were measured on four days (the `date` column of every row):
+first command of section 3. The rows were measured on five days (the `date` column of every row):
 
 | Rows | Jobs | Measured on |
 |---|---|---|
@@ -150,6 +158,7 @@ first command of section 3. The rows were measured on four days (the `date` colu
 | Dask and Polars, 16 and 32 workers | 41494, 41503, 41561, 41572 | 2 Dec |
 | Dask and Polars, 1 to 8 workers | 42100-42157 | 4 Dec, 03:05-04:01 |
 | Processes, six sizes | 43241-43278 | 6 Dec, 14:52-15:48 (repeated to measure the idle time) |
+| Polars processes, six sizes | 44562-44588 | 10 Dec, 23:18-23:52 (after its prediction, see below) |
 
 The versions were therefore not measured at the same time. The efficiency of a version divides two of its
 own times, so it does not depend on the other versions. Differences of a few percent between versions are
@@ -249,3 +258,51 @@ configuration. In the saved weak runs of the process pool a review cost about 30
 repetitions with 4 workers and 363 to 376 in the other three, and 328 to 384 with 8 and 16 workers.
 Both predicted rows assume about 300 microseconds with 4 workers; the slow group would give 75 s
 (efficiency 0.79). The series shows which cost a review has when every configuration is its own job.
+
+## Polars processes: result
+
+Measured on 10 Dec 2026 (jobs 44562 to 44588), after the prediction above was committed (23:17:42; the
+first runs started at about 23:18). The 30 runs passed the validation. Medians of 5 runs, from
+`weak_scaling_table.csv`:
+
+| p | 1 | 2 | 4 | 8 | 16 | 32 |
+|---|---:|---:|---:|---:|---:|---:|
+| Predicted T (s) | 59.8 | 60.6-61.4 | 62.5-63.1 | 65.4-76.3 | 72.6-80.4 | 82.3-87.7 |
+| Measured T, median (s) | 60.3 | 61.0 | 69.0 | 72.0 | 79.4 | 86.3 |
+| Fastest and slowest run (s) | 59.4-65.0 | 60.3-61.2 | 62.9-76.9 | 66.5-77.1 | 77.4-81.5 | 85.5-91.0 |
+| Predicted efficiency | 1.00 | 0.97-0.99 | 0.95-0.96 | 0.78-0.91 | 0.74-0.82 | 0.68-0.73 |
+| Measured efficiency | 1.00 | 0.99 | 0.87 | 0.84 | 0.76 | 0.70 |
+| `idle_share` | 0.002 | 0.002 | 0.005 | 0.014 | 0.007 | 0.011 |
+| `idle_share` of the process pool | 0.006 | 0.172 | 0.112 | 0.128 | 0.171 | 0.189 |
+
+The three results that would have refuted the hypothesis did not occur: the idle share is at most 1.4 %
+(limit 5 %), the efficiency with 32 workers is 0.70 (process pool 0.64, Dask 0.65) and the efficiency
+with 2 workers is 0.99. With 32 workers the run takes 86.3 s, against 96.0 s for the process pool and
+96.3 s for Dask. The measured times are inside the predicted ranges with 2, 8, 16 and 32 workers; with
+1 worker the time is 0.9 % above the predicted 59.8 s.
+
+The prediction missed with 4 workers: 69.0 s and 0.87, not 62.5-63.1 s and 0.95-0.96.
+The five runs go from 62.9 s to 76.9 s. The worker time per review, (workers x compute_s - idle_s) /
+reviews, explains it:
+
+| p | 1 | 2 | 4 | 8 | 16 | 32 |
+|---|---:|---:|---:|---:|---:|---:|
+| Worker time per review, median (microseconds) | 298 | 298 | 331 | 331 | 349 | 358 |
+| Lowest and highest of the 5 runs | 293-321 | 294-298 | 300-371 | 306-360 | 343-362 | 353-360 |
+| CPU time per review from `time -v`, median | 307 | 310 | 341 | 343 | 360 | 366 |
+
+The cost of a review does not jump at 8 processes as in job 44220. It is already higher with 4 workers,
+and with 4 and 8 workers it changes from one repetition to the next, between about 300 and 370
+microseconds, with the same code, input and settings. With 16 and 32 workers every run is between 343 and
+362. The CPU time per review rises with it, so the workers are executing more slowly and not waiting.
+The cause was not identified.
+
+Where the 26.0 s added between 1 and 32 workers go (medians): `table_s + write_s` from 0.64 s to 14.17 s,
++13.5 s (52 %); busy time per worker from 59.6 s to 71.4 s, +11.8 s (45 %); idle time per worker from
+0.1 s to 0.8 s, +0.7 s (3 %). For the process pool the same split is 38 %, 18 % and 43 %.
+
+One run has more idle time than the rest: the first with 32 workers, 6.5 % (160.8 worker-seconds, 91.0 s
+in total), against 0.9-1.2 % in the other four. The first runs on the 8- and 16-worker inputs show the
+same at a smaller size (1.3-1.5 % against 0.4-0.6 %, and 2.7 % against 0.7 %). The runner reads the
+metadata of every Parquet part before it submits the first task, and that time counts as idle; a first
+read of files not used for several days would explain it, but it was not measured.

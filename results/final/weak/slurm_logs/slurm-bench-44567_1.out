@@ -1,0 +1,8 @@
+output=/home/pc28/scratch/yelp_tables/job44567/polars_processes_w2_rep1.csv reference=/home/pc28/data/yelp/weak/references/sequential_n400000.csv
+dataset=full input=/home/pc28/data/yelp/weak/weak_400000_parquet n_reviews=all profile=off
+timings=results/final/weak/n400000/timings/job44567/polars_processes_w2_rep1.csv
+job=44568 version=polars_processes rep=1 workers=2 cpus=4 node=fortran | load: 3.50 4.05 3.99 11/5751 3802589
+Polars ready: processes=2, threads_per_process=1, start_method=spawn, batch_rows=1024
+VALIDATION PASS: /home/pc28/scratch/yelp_tables/job44567/polars_processes_w2_rep1.csv matches /home/pc28/data/yelp/weak/references/sequential_n400000.csv (360048 business/month groups)
+polars_processes | 400000 reviews | workers 2 | startup 0.14s | compute 59.763s | table 0.675s | write 0.712s | total 61.151s | merge 0.197s | idle 0.2s | node load 7.37
+load after: 7.37 5.01 4.32 8/5641 3802864

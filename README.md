@@ -16,7 +16,7 @@ implemented with the following execution models:
 
 All versions use the shared arguments, stage timers and output validation.
 Strong scaling compares all five implementations on a fixed problem. Weak scaling
-compares the original four as the problem grows with the workers.
+compares all five as the problem grows with the workers.
 
 ## Contents
 
@@ -59,7 +59,8 @@ Speedups computed against one or the other differ by about 4 %. See the notebook
 "Do the sequential baselines agree?".
 
 **Weak scaling** (200,000 reviews per worker; efficiency = time with one worker / time with
-`p` workers, 1 is ideal), at 32 workers: processes 0.64, Dask 0.65, Polars 0.03.
+`p` workers, 1 is ideal), at 32 workers: processes 0.64, Dask 0.65, Polars threads 0.03,
+Polars processes 0.70.
 
 **What the results show**
 
@@ -223,7 +224,7 @@ OUT=results/final/polars VERSIONS=polars WORKER_LIST="1 2 4" bash jobs/submit_al
 ```
 
 Polars has two separate runners. `scripts/run_polars.py` is the original threaded
-version, still used by weak scaling. Its existing results and report remain in
+version, kept in both scaling comparisons. Its existing results and report remain in
 `results/final/polars/` and `docs/polars_results_report.ipynb`.
 `scripts/run_polars_processes.py` is the new version: workers receive distinct
 Parquet batches, and each spawned process uses one computational thread.
@@ -271,7 +272,7 @@ python scripts/analysis/weak_scaling_comparison.py
 ```
 
 To run the experiment again, write to a new folder (`results_test/weak_repro` below, which Git
-ignores). `results/final/weak/submitted.csv` lists the 24 saved configurations, so with
+ignores). `results/final/weak/submitted.csv` lists the 30 saved configurations, so with
 `OUT_ROOT=results/final/weak` the launcher skips all of them, and new runs must not be mixed
 with the saved ones.
 
@@ -309,12 +310,14 @@ and that the folder has one file per size. Then submit the weak experiment and, 
 completion, analyze it:
 
 ```bash
-DATA=$HOME/data/yelp/weak OUT_ROOT=results_test/weak_repro N_PER_WORKER=200000 \
+VERSIONS="sequential processes dask polars polars_processes" \
+  DATA=$HOME/data/yelp/weak OUT_ROOT=results_test/weak_repro N_PER_WORKER=200000 \
   REFERENCE_DIR=$HOME/scratch/weak_refs_tables bash jobs/submit_weak.sh
 python scripts/analysis/weak_scaling_comparison.py --dir results_test/weak_repro
 ```
 
-The weak launcher submits what fits its queue limit; rerun it to submit remaining
+`VERSIONS` names the five versions of the saved experiment; without it the launcher runs the
+original four. The weak launcher submits what fits its queue limit; rerun it to submit remaining
 configurations, or add `WAIT=1` to keep it waiting for room. The table and the plot of the
 new runs go to `results_test/weak_repro/summaries/`. See
 [weak-scaling inputs, queue settings and metrics](docs/weak_scaling.md), which also has a

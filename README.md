@@ -37,8 +37,7 @@ compares all five as the problem grows with the workers.
 ## Main results
 
 All measurements were taken on one cluster node (`fortran`) with the full dataset of
-6,990,280 reviews. Every number is the median of five repetitions, and every output was
-validated against the sequential result before its timing was saved.
+6,990,280 reviews.
 The sequential reference takes **2,095.5 s** (about 35 minutes): the median of five repetitions
 in job 44220, the newest sequential campaign (see the notebook, section 10). Every number is the
 median of five repetitions, and every output was validated against the sequential result before
@@ -62,7 +61,8 @@ a speedup of 21.91 against its own one-worker time (2,081.0 s) and an efficiency
 For Polars threads, "workers" are threads.
 
 Against the sequential reference (2,095.5 s), the same runs are 0.95 to 1.01 times as fast at
-one worker and about 20 times as fast at 32 workers (for example, processes 20.45 and Dask 20.28).
+one worker. At 32 workers the versions that use processes are 20 to 22 times as fast (processes
+20.45, Dask 20.28, Polars processes 22.06) and Polars threads stays at 0.99.
 The one-worker times differ between versions by up to about 6 %, which is why each speedup uses its own
 T(1). The baselines of older campaigns (2,191.5 s, job 42614; 2,104.4 s, job 42442) differ from
 the reference by up to about 5 %. See the notebook, section 10 ("Do the sequential baselines agree?").
@@ -123,15 +123,18 @@ reviews (JSON lines or Parquet)
 ```text
 src/                  shared code: reading, scoring, aggregation, timing, validation, I/O
 scripts/
-  run_sequential.py   the four versions (plus run_template.py as a base for a new one)
+  run_sequential.py   the five versions (plus run_template.py as a base for a new one)
   run_processes.py
   run_dask.py
   run_polars.py
+  run_polars_processes.py
   analysis/           strong_scaling_all.py, strong_scaling_comparison.py,
-                      weak_scaling_comparison.py, bench_merge.py
+                      weak_scaling_comparison.py, bench_merge.py,
+                      sample_representativeness.py
   validation/         preflight_dask.py (optional checks before a Dask experiment)
 jobs/                 Slurm scripts: run.sbatch (shared job), submit_all.sh, submit_weak.sh,
-                      baseline_sequential.sh, make_weak_inputs.sbatch
+                      baseline_sequential.sh, make_weak_inputs.sbatch,
+                      polars_campaign.sbatch, sample_size.sbatch
 tests/                unit tests of the shared code and of the analysis and validation tools
 docs/                 design notes, per-version documents and workflow guides
 notebooks/            analysis notebook that rebuilds every table and figure from the results
@@ -260,16 +263,21 @@ python scripts/analysis/strong_scaling_comparison.py --dir results/final/sample 
 
 The analysis takes the latest submission of every configuration, so runs you submit now are
 mixed with the ones saved in the repository, and a new sequential baseline changes every
-speedup. With fewer than five repetitions it prints `fewer than 5 runs`; this is expected in a
-test. Do not commit the results of a test run.
+speedup. With fewer than five repetitions, `strong_scaling_all.py` prints
+`WARNING, fewer than 5 runs`, and `strong_scaling_comparison.py` marks the row
+`incomplete repetitions` unless `--min-runs 1` is given; this is expected in a test. Do not
+commit the results of a test run.
 
 Strong scaling keeps the reviews fixed and increases workers. The analysis reads saved
 results; it never reruns scoring. It selects the latest submission per configuration and
 reports median, minimum, maximum and repetition count. Missing repetitions are flagged, not
-filled from older submissions. Speedup is the sequential median divided by the parallel
-median. Jobs with no saved timing CSV cannot be detected by the analysis; check failed-job
-logs. Use `--runs` with specific file patterns to select historical jobs. See
-[comparison details](docs/comparison.md).
+filled from older submissions. In these scripts, speedup is the sequential median divided by
+the parallel median: they give the figures "against the sequential reference" of the
+[main results](#main-results) (for example, processes 20.45 and Dask 20.28 at 32 workers). The
+speedups of the main table, each version against its own one-worker time, are computed in the
+[notebook](#analysis-notebook), section 3. Jobs with no saved timing CSV cannot be detected by
+the analysis; check failed-job logs. Use `--runs` with specific file patterns to select
+historical jobs. See [comparison details](docs/comparison.md).
 
 ## Weak scaling
 
@@ -342,6 +350,7 @@ results/final/
   processes/   fixed-size process-pool measurements, sample profiles
   dask/        fixed-size Dask measurements; the final campaign is in the python312_* folder
   polars/      fixed-size Polars measurements and its paired sequential baseline
+  polars_processes/   fixed-size Polars processes measurements, paired sequential baseline, 100k profiles
   weak/        weak scaling for all approaches (inputs, submissions, n<reviews>/ folders)
   strong_scaling/   combined strong-scaling table, overheads and figure of all approaches
 ```

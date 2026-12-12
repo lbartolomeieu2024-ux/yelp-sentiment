@@ -58,8 +58,13 @@ def plot_comparison(table, output, metric="elapsed_s"):
             ax.set_ylabel(ylabel)
             ax.set_xticks(sorted(context["workers"].unique()))
             ax.grid(alpha=0.25)
-            if ax.get_legend_handles_labels()[0]:
-                ax.legend(fontsize=7)
+        # One legend under both panels: the configuration labels are too long to fit inside an axis.
+        entries = {}
+        for ax in (time_ax, speed_ax):
+            for handle, label in zip(*ax.get_legend_handles_labels()):
+                entries.setdefault(label, handle)
+        if entries:
+            fig.legend(list(entries.values()), list(entries), loc="outside lower center", ncol=1, fontsize=7)
         fig.suptitle(f"Strong scaling: {int(reviews):,} reviews | {metric} | cache={cache} | node={node}")
         fig.savefig(path, dpi=160)
         plt.close(fig)

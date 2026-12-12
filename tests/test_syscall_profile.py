@@ -91,7 +91,8 @@ def test_missing_strace_has_clear_error(monkeypatch, tmp_path):
         backend.launch_if_needed(argparse.Namespace(profile_dir=None, output=str(tmp_path / "out.csv")))
 
 
-@pytest.mark.skipif(sys.platform != "linux", reason="shared Slurm job uses Linux utilities")
+@pytest.mark.skipif(sys.platform != "linux" or not os.path.exists("/usr/bin/time"),
+                    reason="shared Slurm job uses Linux utilities (GNU time in /usr/bin/time)")
 @pytest.mark.parametrize("extra,mode", [("", None), ("--profile", "python"),
                                       ("--profile python", "python"),
                                       ("--profile syscalls", "syscalls"),

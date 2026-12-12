@@ -157,7 +157,7 @@ was tested; `python --version` inside the activated environment shows it). Do no
 with the cluster's `python3.12`: it is a beta (3.12.0b2) and `pyarrow` cannot be imported under
 it. VADER scores are sums of floating point numbers, so a sequential reference and the
 parallel runs validated against it must be produced with the same Python version. The saved
-Dask campaign in `results/final/dask/python312_*` was run under Python 3.12.15, in its own
+Dask campaign in `results/final/dask/` was run under Python 3.12.15, in its own
 environment (see [its report](docs/dask_results_report.ipynb)).
 
 Data is outside Git. On the cluster the shared job defaults to:
@@ -348,7 +348,7 @@ Results are grouped by approach under `results/final/`:
 ```text
 results/final/
   processes/   fixed-size process-pool measurements, sample profiles
-  dask/        fixed-size Dask measurements; the final campaign is in the python312_* folder
+  dask/        fixed-size Dask timings, logs, sample profiles and summaries
   polars/      fixed-size Polars measurements and its paired sequential baseline
   polars_processes/   fixed-size Polars processes measurements, paired sequential baseline, 100k profiles
   weak/        weak scaling for all approaches (inputs, submissions, n<reviews>/ folders)

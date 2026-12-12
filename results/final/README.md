@@ -7,7 +7,7 @@ taken on the cluster node `fortran`.
 | Folder | Contents |
 |---|---|
 | [processes/](processes/README.md) | Fixed-size process-pool measurements and sample profiles |
-| [dask/](dask/README.md) | Fixed-size Dask measurements; the final campaign is in `python312_*/` |
+| [dask/](dask/README.md) | Python 3.12 Dask measurements, logs, sample profiles and summaries |
 | [polars/](polars/README.md) | Fixed-size Polars measurements and its paired sequential baseline |
 | [polars_processes/](polars_processes/README.md) | Spawned Polars processes, paired sequential baseline and 100k profiles |
 | [weak/](weak/README.md) | Increasing input sizes for all approaches |
@@ -40,9 +40,8 @@ Folders exist only when their material is available. Older Dask measurements kee
 Both formats are supported by the analysis. Resource reports are not Python or syscall
 profiles, even when an original handover calls their folder `profile/`.
 
-The final Dask campaign is stored in `dask/python312_*/`: its timing files are under
-`evidence/campaign/w<workers>/timings/job<id>/`, together with the validation index, the
-sample profiles and a short report.
+The final Dask campaign follows this layout directly under `dask/`. Supporting
+records, campaign scripts and alternative reports are in `dask/extra/python312_20261208/`.
 
 ## Current campaigns
 
@@ -50,7 +49,7 @@ sample profiles and a short report.
 |---|---|---|
 | Processes, full data | 43156, 43171, 43201, 43217, 43222, 43230 | Five repetitions at 1/2/4/8/16/32 workers, with worker idle time measured |
 | Sequential for processes | 42614 | Five repetitions; the correctness reference was job 41564 |
-| Dask, full data | 43625, 43657, 43723, 43732, 43740, 43745 | Five repetitions at 1/2/4/8/16/32 workers under Python 3.12; all 30 outputs validated against the full sequential table. It replaces the Python 3.11 campaign, retained once in `dask/extra/handover_20261205/` |
+| Dask, full data | 43625, 43657, 43723, 43732, 43740, 43745 | Five repetitions at 1/2/4/8/16/32 workers under Python 3.12; all 30 outputs validated against the full sequential table. The selected Python 3.12 campaign |
 | Polars and sequential, full data | 42442 | Five repetitions per configuration in one allocation; validation passed |
 | Polars processes and sequential, full data | 44220 | Five repetitions at 1/2/4/8/16/32 processes plus five sequential runs; 34 validation passes. Both 100k profiles also passed |
 | Weak scaling | See `weak/submitted.csv` | Current selections under `weak/n<reviews>/` |

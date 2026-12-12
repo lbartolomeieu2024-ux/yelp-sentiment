@@ -102,6 +102,157 @@ processes on the machine. On Ubuntu/WSL install it with `sudo apt install strace
 If the tracer is missing or blocked, the run fails explicitly rather than
 substituting another profiler. `strace` is an OS utility, not a pip dependency.
 
+## Profiling campaign: every method on one 1,000,000-review sample
+
+The earlier profiles used different samples (10k, 100k, full data), worker counts and settings, so
+they cannot be compared with each other. `jobs/profile_campaign.sbatch` profiles every method on
+the same random sample of **1,000,000 reviews**, at every worker count, in both modes, one run at a
+time inside one allocation:
+
+| Method | Worker counts | Task setting used by the campaign | Start method |
+|---|---|---|---|
+| sequential | 1 | one process | - |
+| processes | 1, 2, 4, 8, 16, 32 | `--batch-size 4194304` (4 MiB JSON byte ranges) | fork (as the benchmark) |
+| dask | 1, 2, 4, 8, 16, 32 | one task per Parquet part, 4,096-row batches, `--memory-limit 3072MiB` | Dask default (spawn) |
+| polars (threads) | 1, 2, 4, 8, 16, 32 | one table; the Rust engine shares rows between threads | threads |
+| polars_processes | 1, 2, 4, 8, 16, 32 | slices of at most 1,024 reviews | spawn |
+
+Python and syscall profiling make 2 x 25 = 50 profiled runs, plus one normal sequential run that
+creates the correctness reference of this sample (51 runner invocations).
+
+**Profiles are diagnostics, not benchmarks.** Profiling slows the code and changes scheduling (the
+10k test ran about four times slower under cProfile). No run appends a benchmark timing row, and
+the strong- and weak-scaling results are not touched.
+
+**The process pool uses 4 MiB pieces here, not its benchmark 64 MiB.** 64 MiB pieces would cut the
+sample into about 12 tasks, too few for 32 workers. With 4 MiB pieces the pool gets about 180
+tasks. Smaller tasks change scheduling and load balance, so these profiles describe this
+documented configuration; they do not reproduce the full-data scaling of the pool. The Parquet
+copy of the sample is cut every 4 MB (`--chunk-mb 4`), which also gives Dask about 180 tasks
+(the full-data Parquet has 64 MB parts). Polars processes keeps its 1,024-review slices (about
+1,000 tasks) and Polars threads keeps its behaviour. Normal benchmark defaults are unchanged.
+
+### 1. Prepare the inputs (once, outside Git)
+
+From the repository folder on the cluster, with the environment active:
+
+```bash
+python -m src.make_sample --input ~/data/yelp/yelp_academic_dataset_review.json \
+  --n 1000000 --seed 2026 --output ~/data/yelp/sample_1m.json
+python -m src.to_parquet --input ~/data/yelp/sample_1m.json \
+  --output-dir ~/data/yelp/sample_1m_parquet_4mb --chunk-mb 4 \
+  --results ~/data/yelp/sample_1m_conversion.csv
+```
+
+The sample is a seeded random draw over all line numbers, not the first million lines. The
+campaign checks before any run that the JSON and the Parquet hold exactly the same 1,000,000
+reviews in the same order (one SHA-256 over the four fields), and stops otherwise. It needs `strace`
+on the node for the syscall mode.
+
+### 2. Submit, follow and resume
+
+```bash
+sbatch jobs/profile_campaign.sbatch            # one job: 64 CPUs, 128 GB, at most 48 h
+tail -f slurm-profile-campaign-<jobid>.out     # progress: [k/50] mode method workers
+python scripts/validation/profile_campaign.py summary \
+  --index results/final/profile_campaign/campaign_index.csv   # what is complete
+```
+
+Each run gets `2 x workers` Slurm CPUs (`srun --exact`), one computational thread per process
+(Polars threads uses the requested number of threads), and runs alone. The job stops at the first
+run that fails, does not validate, or misses a check below. To resume, submit the same command
+again: combinations already `complete` in the index are skipped, the sample's reference is reused
+(its path is kept in `~/scratch/profile_1m/reference.path`), and the new runs go to a new
+`job<id>` folder, so nothing that succeeded is overwritten. Settings can be overridden at
+submission, e.g. `WORKER_LIST="1 2" METHODS="dask" sbatch jobs/profile_campaign.sbatch`.
+
+The cluster allows 64 CPUs per user, and a running JupyterHub server already holds 2 of them, so
+the 64-CPU job waits until that server is stopped. To keep watching the runs from JupyterLab, the
+campaign can be submitted in two consecutive parts that share one index:
+
+```bash
+first=$(WORKER_LIST="1 2 4 8 16" sbatch --parsable --cpus-per-task=32 jobs/profile_campaign.sbatch)
+sbatch --dependency=afterany:$first jobs/profile_campaign.sbatch   # adds the 32-worker runs
+```
+
+The second job skips everything the first one completed and runs what is left (the 32-worker
+runs) once the JupyterHub server is stopped. The two parts never run at the same time and use the
+same node; the index gives the job ID of every run.
+
+### 3. Where the results go
+
+| Method | `OUT` |
+|---|---|
+| sequential | `results/sequential` |
+| processes | `results/final/processes/sample` |
+| dask | `results/final/dask/sample` |
+| polars | `results/final/polars/sample` |
+| polars_processes | `results/final/polars_processes/profile` |
+
+Inside each `OUT`: `profiles/<python|syscalls>/job<id>/<method>_w<workers>_rep1/` (the stage
+profiles, with the same file names as before), `profiles/<mode>/job<id>/<method>_w<workers>_rep1_time_v.txt`
+(whole-invocation `/usr/bin/time -v`, followed by the runner's stderr), and
+`slurm_logs/profile-campaign-<job>-<mode>-<method>_w<workers>_rep1.out` (stdout, including
+`VALIDATION PASS` and the step ID). Sentiment tables stay outside Git in
+`~/scratch/profile_1m/tables_<mode>/`; the reference in `~/scratch/profile_1m/reference_tables/`.
+
+`results/final/profile_campaign/` holds the campaign index and its provenance:
+
+- `campaign_index.csv`: one row per run with mode, method, workers, sample size, status,
+  validation, task setting, start method, number of tasks, active workers, reviews recorded,
+  `polarity_scores` calls (Python mode), number of individual worker profiles, wall-clock time and
+  peak memory from `time -v`, and the exact paths of the profile folder, `workers.csv`,
+  `tasks.csv`, `time -v` report and log, with any failure or warning.
+- `inputs.json` (sizes and checksums of both inputs), `tasks.json` (tasks per method),
+  `job<id>.environment.txt` (commit, settings, Python and package versions) and
+  `job<id>.campaign.sbatch` (the exact submitted script).
+
+### 4. What every profiled run records
+
+- `workers.csv`, one row per worker: `worker_pid`, `thread_id`, `batches`, `n_reviews`,
+  `read_worker_s`, `score_worker_s`, `aggregate_worker_s`, `busy_worker_s`, `cpu_worker_s`,
+  `first_start_epoch_s`, `last_end_epoch_s`. `tasks.csv`: one row per task with its start and end
+  time, reviews, busy and CPU seconds. A value a runner cannot measure is written `NA` (for example
+  the separate read and score times of a process-pool task, which overlap inside one streaming
+  loop). Polars threads has no tasks: its `workers.csv` has one row per Polars thread that ran VADER.
+- These are **worker-seconds**. Different workers overlap in time, so their sum is never the
+  elapsed time of the run; the elapsed stages stay in the driver profiles (`startup`, `compute`,
+  `table`, `write`).
+- Python mode keeps each worker's own profiles (`worker-<pid>-score.prof`, and
+  `worker-t<thread>-score.prof` for Polars threads) besides the combined `read`/`score` profiles.
+
+A run is `complete` in the index only if it exited 0, validated against the reference, has every
+stage profile, a `workers.csv` whose reviews add up to exactly 1,000,000 (parallel methods), and,
+in Python mode, a `score.prof` with exactly one `polarity_scores` call per review. Warnings (fewer
+active workers than requested, stderr warnings in the `time -v` file) are kept in the index.
+
+### 5. Two corrections to earlier profiles
+
+- **Polars threads.** Before this campaign its Python profile recorded only the main thread
+  waiting for Polars: under Python 3.11, cProfile sees only the thread that enabled it, and
+  Polars calls VADER from its own threads (the 10k profile had no `polarity_scores` at all). In
+  profiled runs the callbacks are now wrapped so that each Polars thread has its own profiler
+  (`ThreadProfiles` in `src/timing.py`), saved and combined like worker profiles. Normal runs are
+  unchanged.
+- **The 10,027 `polarity_scores` calls of the Dask profile for 10,000 reviews.** That profile
+  was run under Python 3.12, where cProfile records every thread of the process. A Dask worker
+  also runs its event-loop thread, so the communication thread's calls interleave with the task
+  thread inside one profiler, which breaks the call stack (some calls even appear with `poll` as
+  their caller). It is an artefact of the profiler, not reviews scored twice: the outputs
+  validated, and the same profile under Python 3.11 counts exactly 10,000 calls. The campaign
+  uses the cluster's Python 3.11 environment and checks the count of every run.
+
+The process-pool profile of 7 December used `spawn` because, under Python 3.12, `fork` copies the
+driver's active profiler into the workers ("Another profiling tool is already active"). Under the
+Python 3.11 environment `fork` profiles correctly (checked: exactly one `polarity_scores` call per
+review), so the campaign keeps the benchmark's `fork`.
+
+### 6. Copy the results into the repository
+
+The campaign writes inside the clone it was submitted from. After `summary` reports
+`CAMPAIGN COMPLETE`, commit the new `job<id>` folders, their `slurm_logs` and
+`results/final/profile_campaign/` (profile files are small; tables and inputs stay outside Git).
+
 ## Choosing the sample size
 
 A profile says how the time is shared between functions. That share is close to

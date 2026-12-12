@@ -252,3 +252,49 @@ def test_unmeasured_parallel_breakdown_stays_nan(tmp_path):
         row = next(csv.DictReader(stream))
     assert row["read_s"] == row["score_s"] == row["aggregate_s"] == row["idle_s"] == "nan"
     assert float(row["elapsed_s"]) == 13
+
+
+def test_worker_tables_keep_tasks_separate_from_elapsed_time(tmp_path):
+    from src.timing import UNAVAILABLE, write_worker_tables
+    tasks = [
+        {"worker_pid": 7, "start_epoch_s": "10.0", "end_epoch_s": "12.0", "n_reviews": 5, "busy_s": 2.0, "cpu_s": 1.5},
+        {"worker_pid": 7, "start_epoch_s": "12.0", "end_epoch_s": "13.0", "n_reviews": 3, "busy_s": 1.0, "cpu_s": 0.5},
+        {"worker_pid": 8, "start_epoch_s": "10.5", "end_epoch_s": "11.0", "n_reviews": 2, "busy_s": 0.5},
+    ]
+    write_worker_tables(tmp_path, tasks)
+    import csv
+    workers = {row["worker_pid"]: row for row in csv.DictReader((tmp_path / "workers.csv").open())}
+    assert workers["7"]["batches"] == "2" and workers["7"]["n_reviews"] == "8"
+    assert float(workers["7"]["busy_worker_s"]) == 3.0 and float(workers["7"]["cpu_worker_s"]) == 2.0
+    # A worker without CPU time for every task gets NA, never a partial sum.
+    assert workers["8"]["cpu_worker_s"] == UNAVAILABLE and workers["8"]["read_worker_s"] == UNAVAILABLE
+    assert workers["7"]["first_start_epoch_s"] == "10.000000" and workers["7"]["last_end_epoch_s"] == "13.000000"
+    assert len(list(csv.DictReader((tmp_path / "tasks.csv").open()))) == 3
+
+
+def test_profiled_batches_record_every_task(tmp_path):
+    import csv
+    folder = tmp_path / "profiles"
+    profiles = Profiles(folder)
+    for _ in range(3):
+        profiled_batch(sum, iter([1, 2]), str(folder))
+    profiles.finish(keep_worker_profiles=True)
+    rows = list(csv.DictReader((folder / "tasks.csv").open()))
+    assert len(rows) == 3 and sum(int(row["n_reviews"]) for row in rows) == 6
+    assert not list(folder.glob("worker-*-tasks.csv"))
+    assert list(folder.glob("worker-*-score.prof"))
+
+
+def test_thread_profiles_count_calls_per_thread(tmp_path):
+    import csv
+    import threading
+    from src.timing import ThreadProfiles
+    threads = ThreadProfiles(tmp_path, "score")
+    work = threads.wrap(lambda value: value * 2, count=True)
+    other = threading.Thread(target=lambda: [work(i) for i in range(4)])
+    other.start()
+    other.join()
+    assert [work(i) for i in range(3)] == [0, 2, 4]
+    threads.save()
+    rows = list(csv.DictReader((tmp_path / "workers.csv").open()))
+    assert sorted(int(row["n_reviews"]) for row in rows) == [3, 4]

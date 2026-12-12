@@ -418,8 +418,16 @@ Python mode uses cProfile for separate stage files. Syscall mode uses strace to 
 driver, workers and threads, assigning calls to marked stages and writing a CSV summary per
 stage. Choose one mode per run. Syscall mode requires Linux/WSL and strace (`sudo apt install
 strace` on Ubuntu); tracing must be allowed on the cluster. A bare `--profile` still selects
-Python for older commands. The process-pool profile needs `--start-method spawn`, because the
-default `fork` method fails under Python 3.12 when profiling.
+Python for older commands. Under Python 3.12 or newer the process-pool Python profile needs
+`--start-method spawn`: cProfile became process-wide there, and a forked worker cannot start a
+second profiler. Under the cluster's Python 3.11 the default `fork` works and is used.
+
+To profile **every** method at every worker count on the same 1,000,000-review sample, in both
+modes, use the profiling campaign: prepare `sample_1m` as described in
+[docs/profiling.md](docs/profiling.md#profiling-campaign-every-method-on-one-1000000-review-sample)
+and run `sbatch jobs/profile_campaign.sbatch`. It checks the inputs, runs the 50 profiles one at
+a time, validates each against a sequential reference of that sample, and writes an index to
+`results/final/profile_campaign/campaign_index.csv`. Resubmitting resumes it.
 
 Neither mode produces benchmark timing rows; both write and validate the sentiment table.
 Syscall summaries show counts, errors and summed traced duration, not human elapsed time.

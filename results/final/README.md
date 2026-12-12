@@ -12,6 +12,7 @@ taken on the cluster node `fortran`.
 | [polars_processes/](polars_processes/README.md) | Spawned Polars processes, paired sequential baseline and 100k profiles |
 | [weak/](weak/README.md) | Increasing input sizes for all approaches |
 | strong_scaling/ | Combined strong-scaling table, overheads and figure of all approaches |
+| profile_campaign/ | Index, input manifest, task counts and submitted script of the 1,000,000-review profiling campaign |
 
 The retained batch-size control folders next to `final/` belong to the weak-scaling analysis:
 
@@ -34,6 +35,13 @@ The retained batch-size control folders next to `final/` belong to the weak-scal
   summaries/                  # derived tables and figures, when supplied
   extra/                      # supporting material outside the common layout
 ```
+
+The 1,000,000-review profiling campaign (`jobs/profile_campaign.sbatch`, see
+`docs/profiling.md`) adds new `job<id>` folders under each approach's existing
+`profiles/{python,syscalls}/` and `slurm_logs/` (sequential: `results/sequential/`). Earlier
+profiles are kept. `profile_campaign/campaign_index.csv` lists every run with its job ID, task
+setting, validation, worker participation and paths. These runs are diagnostics: they add no
+timing rows.
 
 Folders exist only when their material is available. Older Dask measurements keep a
 `runs.csv` with five repetitions per job; the other approaches use one CSV per repetition.

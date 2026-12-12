@@ -53,7 +53,11 @@ class SyscallProfiles:
     def save_worker(self):
         pass  # the external tracer already records every worker
 
-    def finish(self):
+    def finish(self, keep_worker_profiles=False):
+        from src.timing import collect_worker_tasks, write_worker_tables
+        tasks = collect_worker_tasks(self.directory)
+        if tasks:
+            write_worker_tables(self.directory, tasks)
         os.close(self.fd)
         print("Syscall stage markers recorded; summaries are built after the tracer exits.")
 

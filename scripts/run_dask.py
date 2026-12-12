@@ -192,7 +192,7 @@ def main():
     validate_output(args, VERSION)
     config = engine_config(args)
     if profiles:
-        profiles.finish()
+        profiles.finish(keep_worker_profiles=True)  # keep each worker's own read/score profile
     else:
         report(args, VERSION, timer, stats, IMPORT_S, config)
 

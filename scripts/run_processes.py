@@ -172,7 +172,7 @@ def main():
     validate_output(args, VERSION)
     config = f"batch_size={args.batch_size};start_method={args.start_method}"
     if profiles:
-        profiles.finish()
+        profiles.finish(keep_worker_profiles=True)  # keep each worker's own read/score profile
     else:
         report(args, VERSION, timer, stats, IMPORT_S, config)
 

@@ -55,6 +55,7 @@ import polars as pl
 
 from src.sentiment import score, label
 from src.aggregate import star_class, to_table
+from src.timing import ThreadProfiles
 
 IMPORT_S = time.perf_counter() - _t0
 
@@ -86,27 +87,33 @@ def read_reviews(input_path, n_reviews=None):
     # memory; lazy planning alone does not make this a memory-bounded pipeline.
     return query.collect()
 
-def score_reviews(reviews):
-    """Return the review table with an additional score between -1 and +1."""
+def score_reviews(reviews, wrap=None):
+    """Return the review table with an additional score between -1 and +1.
+
+    wrap is used only by profiled runs: it records the calls in the thread that runs them.
+    """
+    function = wrap(score, count=True) if wrap else score
     return reviews.with_columns(
         # Select each text and pass it to the shared VADER score() function.
         # Float64 declares a decimal result; alias names the new column compound.
         # with_columns keeps the existing columns and adds the calculated scores.
         pl.col("text")
-        .map_elements(score, return_dtype=pl.Float64)
+        .map_elements(function, return_dtype=pl.Float64)
         .alias("compound")
     )
 
-def classify_reviews(reviews):
+def classify_reviews(reviews, wrap=None):
     """Use the baseline's classification functions and check their agreement."""
+    label_function = wrap(label) if wrap else label
+    star_function = wrap(star_class) if wrap else star_class
     classified = reviews.with_columns(
         # Apply the shared rules to each score and star rating, rather than
         # repeating their thresholds here. Both functions return text labels.
         pl.col("compound")
-        .map_elements(label, return_dtype=pl.String)
+        .map_elements(label_function, return_dtype=pl.String)
         .alias("sentiment"),
         pl.col("stars")
-        .map_elements(star_class, return_dtype=pl.String)
+        .map_elements(star_function, return_dtype=pl.String)
         .alias("star_sentiment"),
     )
 
@@ -176,12 +183,19 @@ def start_engine(args):
 
 def run_engine(engine, args, profiles=None):
     stages = Timer(profiles)
+    # Profiled runs only: Polars calls VADER from its own threads, which the stage profiler
+    # of the main thread does not see before Python 3.12 (see ThreadProfiles).
+    threads = (ThreadProfiles(profiles.directory, "score", python=args.profile == "python")
+               if profiles else None)
+    wrap = threads.wrap if threads else None
     with stages("read"):
         reviews = read_reviews(args.input, args.n_reviews)
     with stages("score"):
-        scored = score_reviews(reviews)
+        scored = score_reviews(reviews, wrap)
         # Match the sequential engine: classification belongs to score_s.
-        classified = classify_reviews(scored)
+        classified = classify_reviews(scored, wrap)
+    if threads:
+        threads.save()
     with stages("aggregate"):
         agg = aggregate_reviews(classified)
     if not agg:
@@ -223,7 +237,7 @@ def main():
     validate_output(args, VERSION)
     config = "scoring=map_elements"
     if profiles:
-        profiles.finish()
+        profiles.finish(keep_worker_profiles=True)  # keep each thread's own score profile
     else:
         report(args, VERSION, timer, stats, IMPORT_S, config)
 

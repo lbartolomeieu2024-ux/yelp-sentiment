@@ -35,7 +35,6 @@ from pathlib import Path
 from collections import deque
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import nullcontext
-import csv
 import multiprocessing
 import warnings
 
@@ -44,6 +43,7 @@ import polars as pl
 from src.aggregate import to_table, merge_into
 from scripts.run_polars import score_reviews, classify_reviews, aggregate_reviews, warm_up
 from src.syscall_profile import worker_profiles
+from src.timing import write_worker_tables
 
 IMPORT_S = time.perf_counter() - _t0
 
@@ -95,6 +95,8 @@ def score_batch(task):
     """Read, score and group one slice; return counters, never review text."""
     path, offset, count = task
     stages = Timer(_WORKER_PROFILE)
+    if _WORKER_PROFILE is not None:  # profiled runs only: task timestamps and CPU time
+        start, cpu_begin = time.time(), time.process_time()
     begin = time.perf_counter()
     with stages("read"):
         reviews = (pl.scan_parquet(path)
@@ -109,6 +111,8 @@ def score_batch(task):
     result = {"pid": os.getpid(), "n_reviews": count,
               "worker_busy_s": time.perf_counter() - begin, **stages.seconds}
     if _WORKER_PROFILE is not None:
+        result.update(start_epoch_s=start, end_epoch_s=time.time(),
+                      cpu_s=time.process_time() - cpu_begin)
         _WORKER_PROFILE.save_worker()
     return partial, result
 
@@ -166,7 +170,7 @@ def run_engine(engine, args, profiles=None):
                       "use smaller --batch-rows to exercise every process", stacklevel=2)
     pool = engine[0]
     remaining, pending = iter(tasks), deque()
-    total, worker_stats = {}, {}
+    total, task_rows = {}, []
     stats = {"n_reviews": 0, "worker_busy_s": 0.0, "merge_s": 0.0}
 
     def submit_next():
@@ -186,22 +190,17 @@ def run_engine(engine, args, profiles=None):
             stats["merge_s"] += time.perf_counter() - begin
         stats["n_reviews"] += times["n_reviews"]
         stats["worker_busy_s"] += times["worker_busy_s"]
-        worker = worker_stats.setdefault(times["pid"], dict(
-            batches=0, n_reviews=0, read_worker_s=0.0, score_worker_s=0.0,
-            aggregate_worker_s=0.0, busy_worker_s=0.0))
-        worker["batches"] += 1
-        worker["n_reviews"] += times["n_reviews"]
-        for stage in ("read", "score", "aggregate"):
-            worker[f"{stage}_worker_s"] += times[stage]
-        worker["busy_worker_s"] += times["worker_busy_s"]
+        if profiles is not None:
+            task_rows.append({
+                "worker_pid": times["pid"], "n_reviews": times["n_reviews"],
+                "start_epoch_s": f"{times['start_epoch_s']:.6f}", "end_epoch_s": f"{times['end_epoch_s']:.6f}",
+                "read_s": times["read"], "score_s": times["score"], "aggregate_s": times["aggregate"],
+                "busy_s": times["worker_busy_s"], "cpu_s": times["cpu_s"]})
     if stats["n_reviews"] != sum(count for _, _, count in tasks):
         raise ValueError("Processed review count differs from the input plan")
     if profiles is not None:
-        with (profiles.directory / "workers.csv").open("w", newline="") as stream:
-            writer = csv.DictWriter(stream, fieldnames=["worker_pid", *next(iter(worker_stats.values()))])
-            writer.writeheader()
-            for pid, values in sorted(worker_stats.items()):
-                writer.writerow({"worker_pid": pid, **values})
+        # tasks.csv and workers.csv, with the columns shared by every profiled runner.
+        write_worker_tables(profiles.directory, task_rows)
     # Worker stages overlap: never write their sum as driver elapsed stage time.
     return total, stats
 

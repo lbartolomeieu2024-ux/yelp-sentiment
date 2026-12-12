@@ -6,11 +6,24 @@ Profiles of worker reading/scoring are diagnostics only. TimedIterator
 separates serial reading from scoring.
 """
 
+import csv
+import os
+import sys
+import threading
 import time
 import cProfile
 import pstats
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
+
+# Diagnostics of profiled runs. A value that a runner cannot measure is written as NA.
+# Worker-seconds of different workers overlap: they are never the elapsed time of the run.
+UNAVAILABLE = "NA"
+TASK_COLUMNS = ["worker_pid", "thread_id", "start_epoch_s", "end_epoch_s", "n_reviews",
+                "read_s", "score_s", "aggregate_s", "busy_s", "cpu_s"]
+WORKER_COLUMNS = ["worker_pid", "thread_id", "batches", "n_reviews", "read_worker_s",
+                  "score_worker_s", "aggregate_worker_s", "busy_worker_s", "cpu_worker_s",
+                  "first_start_epoch_s", "last_end_epoch_s"]
 
 
 class Profiles:
@@ -54,6 +67,9 @@ class Profiles:
     def finish(self, keep_worker_profiles=False):
         for name, profiler in self.profiles.items():
             profiler.dump_stats(str(self.directory / f"{name}.prof"))
+        tasks = collect_worker_tasks(self.directory)
+        if tasks:
+            write_worker_tables(self.directory, tasks)
         for name in ("read", "score", "aggregate"):
             paths = sorted(self.directory.glob(f"worker-*-{name}.prof"))
             if paths:
@@ -75,10 +91,148 @@ class Profiles:
 
 
 _WORKER_PROFILES = {}
+_WORKER_TASK_LOGS = {}
 
 
 def profile_stage(profiles, name):
     return profiles.stage(name) if profiles else nullcontext()
+
+
+def _number(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _record_task(profile_dir, start, end, count, busy_s, cpu_s):
+    """WORKER, profiled runs only: append one task record to this worker's own file."""
+    fd = _WORKER_TASK_LOGS.get(profile_dir)
+    if fd is None:
+        path = os.path.join(profile_dir, f"worker-{os.getpid()}-tasks.csv")
+        fd = _WORKER_TASK_LOGS[profile_dir] = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644)
+    row = (os.getpid(), UNAVAILABLE, f"{start:.6f}", f"{end:.6f}", count,
+           UNAVAILABLE, UNAVAILABLE, UNAVAILABLE, f"{busy_s:.6f}", f"{cpu_s:.6f}")
+    os.write(fd, (",".join(str(value) for value in row) + "\n").encode("ascii"))
+
+
+def collect_worker_tasks(directory):
+    """DRIVER: read the task records of every worker and remove the per-worker pieces."""
+    tasks = []
+    for path in sorted(Path(directory).glob("worker-*-tasks.csv")):
+        with path.open(newline="") as stream:
+            tasks.extend(dict(zip(TASK_COLUMNS, row)) for row in csv.reader(stream) if row)
+        path.unlink()
+    return tasks
+
+
+def write_worker_tables(directory, tasks=(), workers=None):
+    """Write tasks.csv (one row per task) and workers.csv (one row per worker).
+
+    tasks: dictionaries with the TASK_COLUMNS keys; a missing key is written as NA.
+    workers: rows that are already summed per worker (threads have no tasks to list).
+    A worker total is NA unless every one of its tasks has that value.
+    """
+    directory = Path(directory)
+    tasks = sorted(tasks, key=lambda task: (_number(task.get("start_epoch_s")) or 0.0, str(task.get("worker_pid"))))
+    if tasks:
+        with (directory / "tasks.csv").open("w", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=TASK_COLUMNS, restval=UNAVAILABLE, extrasaction="ignore")
+            writer.writeheader()
+            writer.writerows(tasks)
+    if workers is None:
+        groups = {}
+        for task in tasks:
+            key = (str(task.get("worker_pid", UNAVAILABLE)), str(task.get("thread_id", UNAVAILABLE)))
+            groups.setdefault(key, []).append(task)
+        workers = []
+        for (pid, thread), items in sorted(groups.items()):
+            def total(name, digits=6):
+                values = [_number(item.get(name)) for item in items]
+                return UNAVAILABLE if any(value is None for value in values) else round(sum(values), digits)
+            starts = [_number(item.get("start_epoch_s")) for item in items]
+            ends = [_number(item.get("end_epoch_s")) for item in items]
+            reviews = total("n_reviews", 0)
+            workers.append({
+                "worker_pid": pid, "thread_id": thread, "batches": len(items),
+                "n_reviews": reviews if reviews == UNAVAILABLE else int(reviews),
+                "read_worker_s": total("read_s"), "score_worker_s": total("score_s"),
+                "aggregate_worker_s": total("aggregate_s"), "busy_worker_s": total("busy_s"),
+                "cpu_worker_s": total("cpu_s"),
+                "first_start_epoch_s": UNAVAILABLE if None in starts else f"{min(starts):.6f}",
+                "last_end_epoch_s": UNAVAILABLE if None in ends else f"{max(ends):.6f}",
+            })
+    if workers:
+        with (directory / "workers.csv").open("w", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=WORKER_COLUMNS, restval=UNAVAILABLE, extrasaction="ignore")
+            writer.writeheader()
+            writer.writerows(workers)
+
+
+class ThreadProfiles:
+    """Record callbacks that a library runs in its own threads (Polars map_elements).
+
+    Before Python 3.12 cProfile sees only the thread that enabled it: a stage profiler enabled
+    in the main thread records the main thread waiting, not the callbacks. Here every calling
+    thread gets its own profiler, saved like the profile of a worker process and combined into
+    the stage profile by Profiles.finish(). From Python 3.12 cProfile is process-wide and a
+    second profiler cannot be enabled, so only the per-thread counts and times are kept.
+    It is used only in profiled runs.
+    """
+    def __init__(self, directory, stage, python=True):
+        self.directory, self.stage = Path(directory), stage
+        self.python = python and sys.version_info < (3, 12)
+        self.owner = threading.get_native_id()     # the stage profiler already covers this thread
+        self.lock, self.states = threading.Lock(), {}
+        self.epoch = time.time() - time.perf_counter()
+
+    def _state(self):
+        # Keyed by the operating-system thread: Polars' own threads get a new Python thread
+        # state for every callback, so threading.local would forget them between calls.
+        thread = threading.get_native_id()
+        state = self.states.get(thread)
+        if state is None:
+            with self.lock:
+                state = self.states.setdefault(thread, {
+                    "thread": thread, "calls": 0, "busy": 0.0, "cpu": 0.0, "first": None, "last": None,
+                    "profile": cProfile.Profile() if self.python and thread != self.owner else None})
+        return state
+
+    def wrap(self, function, count=False):
+        """Return function(value) recorded per thread; count=True marks one review per call."""
+        def call(value):
+            state = self._state()
+            profiler = state["profile"]
+            t0, c0 = time.perf_counter(), time.thread_time()
+            if state["first"] is None:
+                state["first"] = t0
+            if profiler is not None:
+                profiler.enable()
+            try:
+                return function(value)
+            finally:
+                if profiler is not None:
+                    profiler.disable()
+                state["last"] = time.perf_counter()
+                state["busy"] += state["last"] - t0
+                state["cpu"] += time.thread_time() - c0
+                state["calls"] += count
+        return call
+
+    def save(self):
+        """Save the thread profiles and one workers.csv row per thread that ran callbacks."""
+        rows = []
+        for state in self.states.values():
+            if state["profile"] is not None:
+                state["profile"].dump_stats(str(self.directory / f"worker-t{state['thread']}-{self.stage}.prof"))
+            rows.append({
+                "worker_pid": os.getpid(), "thread_id": state["thread"], "n_reviews": state["calls"],
+                f"{self.stage}_worker_s": round(state["busy"], 6), "busy_worker_s": round(state["busy"], 6),
+                "cpu_worker_s": round(state["cpu"], 6),
+                "first_start_epoch_s": f"{self.epoch + state['first']:.6f}",
+                "last_end_epoch_s": f"{self.epoch + state['last']:.6f}",
+            })
+        write_worker_tables(self.directory, workers=rows)
 
 
 def profiled_batch(work, records, profile_dir=None):
@@ -115,11 +269,15 @@ def profiled_batch(work, records, profile_dir=None):
             count += 1
             yield record
 
+    if profiles:
+        start, cpu_t0 = time.time(), time.thread_time()
     busy_t0 = time.perf_counter()
     with profiles.stage("score") if profiles else nullcontext():
         result = work(counted_records())
     busy_s = time.perf_counter() - busy_t0
     if profiles:
+        # Written outside the worker stages: in syscall mode this one write counts as driver "compute".
+        _record_task(profile_dir, start, time.time(), count, busy_s, time.thread_time() - cpu_t0)
         profiles.save_worker()
     return result, {"n_reviews": count, "worker_busy_s": busy_s}
 

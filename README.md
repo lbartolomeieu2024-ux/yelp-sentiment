@@ -422,13 +422,6 @@ Python for older commands. Under Python 3.12 or newer the process-pool Python pr
 `--start-method spawn`: cProfile became process-wide there, and a forked worker cannot start a
 second profiler. Under the cluster's Python 3.11 the default `fork` works and is used.
 
-To profile **every** method at every worker count on the same 1,000,000-review sample, in both
-modes, use the profiling campaign: prepare `sample_1m` as described in
-[docs/profiling.md](docs/profiling.md#profiling-campaign-every-method-on-one-1000000-review-sample)
-and run `sbatch jobs/profile_campaign.sbatch`. It checks the inputs, runs the 50 profiles one at
-a time, validates each against a sequential reference of that sample, and writes an index to
-`results/final/profile_campaign/campaign_index.csv`. Resubmitting resumes it.
-
 Neither mode produces benchmark timing rows; both write and validate the sentiment table.
 Syscall summaries show counts, errors and summed traced duration, not human elapsed time.
 Warm-up, validation and other unmarked work are excluded. Tracing adds substantial overhead,
@@ -441,6 +434,56 @@ Timings use elapsed human time: startup is reported separately, and total elapse
 prepared before compute. Overlapping parallel reading and scoring are not reported as
 invented elapsed subdivisions. Polars still calls Python VADER once per review through
 `map_elements`; reading and grouping improvements do not imply parallel VADER scoring.
+
+### Consistent profiling campaign
+
+The scaling benchmarks show how much faster each implementation becomes; the profiling campaign
+supports the analysis of **why the gains become smaller as workers increase**. Earlier profiles
+used different sample sizes and worker configurations. This campaign instead uses the same random
+sample of **1,000,000 reviews** (seed 2026), supplied as matching JSON and Parquet inputs.
+
+Each parallel method runs with **1, 2, 4, 8, 16 and 32 workers**; sequential runs with one.
+Every configuration is profiled once with Python and once with syscalls, giving **50 profiled
+runs**, plus a normal sequential run to create the sample's correctness reference. The wrapper
+calls the existing shared job, runs configurations consecutively and validates every output.
+It can run the complete campaign in one allocation; the saved campaign used consecutive jobs
+**45151 and 45152**, with the same index used to resume the remaining configurations.
+
+| Method | Profiling task setting |
+|---|---|
+| Processes | 4 MiB JSON pieces: 182 tasks, instead of the benchmark's 64 MiB pieces |
+| Dask | 182 Parquet file tasks, prepared from 4 MiB JSON ranges; 4,096-row reading batches |
+| Polars threads | Existing threaded pipeline; Python callbacks are recorded per thread |
+| Polars processes | At most 1,024 reviews per task: 1,078 tasks |
+
+These task counts describe the saved million-review sample. Smaller pieces ensure that the
+process methods have enough tasks for 32 workers, but also change scheduling and load balance.
+They are profiling-specific settings; normal benchmark defaults remain unchanged.
+
+Prepare the inputs and activate the cluster environment using the
+[campaign instructions](docs/profiling.md#profiling-campaign-every-method-on-one-1000000-review-sample),
+then submit from the repository root:
+
+```bash
+sbatch jobs/profile_campaign.sbatch
+```
+
+The job requests 64 Slurm CPUs and 128 GiB, with two Slurm CPUs per worker in each run step.
+Submitting again skips combinations already marked complete in the index. This campaign selects
+its own million-review inputs; the ordinary `DATASET=profile` default remains 100k.
+
+The [campaign index](results/final/profile_campaign/campaign_index.csv) records the settings,
+validation, warnings and exact result paths. The [campaign summary](results/final/profile_campaign/summary.md)
+compares the recorded worker activity. Profiles and logs stay in each method's existing results
+folders, alongside earlier profiles in separate job directories. Parallel runs also save
+`workers.csv` and, for task-based methods, `tasks.csv`, recording review counts, CPU time and
+activity timestamps where available. Overlapping worker durations are not overall elapsed time.
+
+**These results are diagnostics, not replacement benchmarks.** Profiling adds overhead, and the
+sample's task settings differ from some full-data runs. Use the profiles to investigate repeated
+work, uneven completion and coordination, while retaining the original strong- and weak-scaling
+timings for performance comparisons. See the [campaign README](results/final/profile_campaign/README.md)
+for the completed runs and their limitations.
 
 ## Local checks and optional diagnostics
 

@@ -6,6 +6,7 @@ It never runs a sentiment runner. Subcommands:
   record   check one finished profile run and add its row to the campaign index
   done     exit 0 if a combination is already complete in the index (resume)
   summary  check that every requested combination has a complete row
+  table    write a Markdown table of the complete runs (worker time, waiting, resources)
 
 Run from the repository root, for example:
   python scripts/validation/profile_campaign.py tasks --json ~/data/yelp/sample_1m.json \
@@ -239,6 +240,47 @@ def command_summary(args):
     print("CAMPAIGN COMPLETE: every method, worker count and profiling mode is present and validated")
 
 
+def command_table(args):
+    """One Markdown row per complete run, from the index and each run's workers.csv."""
+    latest = {}
+    for row in read_rows(args.index):
+        if row["status"] == "complete":
+            latest[(row["mode"], row["method"], int(row["workers"]))] = row
+    number = lambda value: float(value) if value not in ("", "NA") else None
+    lines = ["| Mode | Method | Workers | Job | Tasks | Workers with reviews | Worker-seconds | Worker CPU seconds "
+             "| Working period (s) | Worker time without a task | Whole run | Max RSS (MB) |",
+             "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    methods = ["sequential", "processes", "dask", "polars", "polars_processes"]
+    for (mode, method, workers), row in sorted(latest.items(), key=lambda item: (
+            item[0][0], methods.index(item[0][1]), item[0][2])):
+        busy = cpu = period = idle = "-"
+        path = Path(row["workers_csv"])      # relative to the repository root
+        if path.is_file():
+            records = read_rows(path)
+            values = {name: [number(item[name]) for item in records] for name in (
+                "busy_worker_s", "cpu_worker_s", "first_start_epoch_s", "last_end_epoch_s")}
+            complete = {name: bool(items) and None not in items for name, items in values.items()}
+            if complete["busy_worker_s"]:
+                busy = f"{sum(values['busy_worker_s']):,.1f}"
+            if complete["cpu_worker_s"]:
+                cpu = f"{sum(values['cpu_worker_s']):,.1f}"
+            if complete["first_start_epoch_s"] and complete["last_end_epoch_s"]:
+                span = max(values["last_end_epoch_s"]) - min(values["first_start_epoch_s"])
+                period = f"{span:,.1f}"
+                if complete["busy_worker_s"] and span > 0:
+                    idle = f"{100 * (1 - sum(values['busy_worker_s']) / (len(records) * span)):.1f}%"
+        rss = f"{int(row['max_rss_kb']) // 1024:,}" if row["max_rss_kb"].isdigit() else "-"
+        lines.append(f"| {mode} | {method} | {workers} | {row['slurm_job_id']} | {row['tasks'] or '-'} | "
+                     f"{row['workers_active'] or '-'} | {busy} | {cpu} | {period} | {idle} | "
+                     f"{row['wall_clock'] or '-'} | {rss} |")
+    text = "\n".join(lines) + "\n"
+    if args.output:
+        Path(args.output).write_text(text, encoding="utf-8")
+        print(f"TABLE: {len(lines) - 2} runs written to {args.output}")
+    else:
+        print(text, end="")
+
+
 def command_done(args):
     """Exit 0 when this combination already has a complete row (used to resume a campaign)."""
     if Path(args.index).is_file():
@@ -290,6 +332,10 @@ def main():
     p.add_argument("--workers", default="1 2 4 8 16 32")
     p.add_argument("--modes", default="python syscalls")
     p.set_defaults(run=command_summary)
+    p = commands.add_parser("table")
+    p.add_argument("--index", required=True)
+    p.add_argument("--output")
+    p.set_defaults(run=command_table)
     args = parser.parse_args()
     args.run(args)
 

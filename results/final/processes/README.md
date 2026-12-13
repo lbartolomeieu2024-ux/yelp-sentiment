@@ -29,6 +29,10 @@ Current evidence:
   16 workers and `spawn`; validation passed, with cleanup warnings retained.
 - `sample/`: the 10k sequential reference measurement and successful Python
   (42421) and syscall (42422) profile evidence.
+- `sample/profiles/{python,syscalls}/job45151/` and `job45152/`: the 1,000,000-review profiling
+  campaign at 1 to 32 workers with 4 MiB pieces (182 tasks), each run with `workers.csv` and
+  `tasks.csv`; logs in `sample/slurm_logs/profile-campaign-*`. These are the profiles used by the
+  report. Index: [../profile_campaign/](../profile_campaign/README.md).
 
 `job_log.txt` and `code_commit.txt` are historical provenance records;
 the table above identifies the selected rerun.

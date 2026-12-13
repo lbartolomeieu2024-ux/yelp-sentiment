@@ -43,9 +43,11 @@ in job 44220, the newest sequential campaign (see the notebook, section 10). Eve
 median of five repetitions, and every output was validated against the sequential result before
 its timing was saved.
 
-**Strong scaling** (fixed problem). As the course requires, each version is compared with
-**itself**: speedup = T(1) / T(n), where T(1) is the time of the same version with one worker.
-The sequential run is shown only as a separate reference.
+**Strong scaling** (fixed problem). Two speedups are reported. Against the **sequential run**:
+S_seq(n) = T_seq / T(n), with T_seq = 2,095.5 s; this is the main comparison between versions.
+Against the version's **own one-worker run**: S_own(n) = T(1) / T(n), which shows how each
+version scales. The one-worker overhead, T(1) - T_seq, is reported separately. The table below
+shows S_own (and the efficiency E_own = S_own / n).
 
 | Workers | Processes: time (s) | Speedup | Efficiency | Dask: time (s) | Speedup | Efficiency | Polars threads: time (s) | Speedup |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -60,11 +62,21 @@ Polars processes (one thread per process) is not in this table: at 32 workers it
 a speedup of 21.91 against its own one-worker time (2,081.0 s) and an efficiency of 68.5 %.
 For Polars threads, "workers" are threads.
 
-Against the sequential reference (2,095.5 s), the same runs are 0.95 to 1.01 times as fast at
-one worker. At 32 workers the versions that use processes are 20 to 22 times as fast (processes
-20.45, Dask 20.28, Polars processes 22.06) and Polars threads stays at 0.99.
-The one-worker times differ between versions by up to about 6 %, which is why each speedup uses its own
-T(1). The baselines of older campaigns (2,191.5 s, job 42614; 2,104.4 s, job 42442) differ from
+Both speedups and the one-worker overhead at 32 workers (medians of five repetitions; the
+notebook, sections 3 and 3.1, produces this table from the CSV files):
+
+| Version | T(1) (s) | Overhead T(1) - T_seq | T(32) (s) | S_seq = T_seq / T(32) | S_own = T(1) / T(32) |
+|---|---:|---:|---:|---:|---:|
+| Processes | 2,108.7 | +13.2 s (+0.6 %) | 102.5 | 20.45 | 20.58 |
+| Dask | 2,202.8 | +107.3 s (+5.1 %) | 103.3 | 20.28 | 21.32 |
+| Polars processes | 2,081.0 | -14.5 s (-0.7 %) | 95.0 | 22.06 | 21.91 |
+| Polars threads | 2,070.0 | -25.6 s (-1.2 %) | 2,111.5 | 0.99 | 0.98 |
+
+A version whose one-worker run is slow (Dask) looks better in S_own than in S_seq; one whose
+one-worker run is fast (Polars processes) looks worse. The one-worker times differ between
+versions by up to about 6 %, so both speedups are shown. Each version was measured in its own
+Slurm job on the same node, so the load of the node was not identical (see notebook, section 3.1).
+The baselines of older campaigns (2,191.5 s, job 42614; 2,104.4 s, job 42442) differ from
 the reference by up to about 5 %. See the notebook, section 10 ("Do the sequential baselines agree?").
 
 **Weak scaling** (200,000 reviews per worker; efficiency = time with one worker / time with
@@ -274,8 +286,8 @@ reports median, minimum, maximum and repetition count. Missing repetitions are f
 filled from older submissions. In these scripts, speedup is the sequential median divided by
 the parallel median: they give the figures "against the sequential reference" of the
 [main results](#main-results) (for example, processes 20.45 and Dask 20.28 at 32 workers). The
-speedups of the main table, each version against its own one-worker time, are computed in the
-[notebook](#analysis-notebook), section 3. Jobs with no saved timing CSV cannot be detected by
+notebook ([notebook](#analysis-notebook), sections 3 and 3.1) computes both speedups, S_seq and
+S_own, and the one-worker overhead. Jobs with no saved timing CSV cannot be detected by
 the analysis; check failed-job logs. Use `--runs` with specific file patterns to select
 historical jobs. See [comparison details](docs/comparison.md).
 

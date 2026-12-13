@@ -12,9 +12,11 @@ What it does
      Skipped on purpose: old/, extra/, reports/, sample/, weak/ and profiles/ folders.
   2. Keeps, for each (version, workers), the LATEST Slurm job, so a newer
      rerun replaces an older one. Runs with fewer than --reps repetitions are flagged.
-  3. Takes T(1) from the sequential version (median of its repetitions) and computes,
+  3. Takes T_seq from the sequential version (median of its repetitions) and computes,
      for each version and worker count n:
-       speedup        S(n) = T(1) / T(n)
+       speedup        S(n) = T_seq / T(n)             (against the sequential run)
+       speedup_own_T1 S_own(n) = T(1) / T(n)          (T(1): the same version, one worker)
+       overhead_s     T(1) - T_seq                     (one-worker overhead of the version)
        efficiency     E(n) = S(n) / n
        serial fraction  s(n) = (1/S - 1/n) / (1 - 1/n)       (Karp-Flatt, measured)
      and the Amdahl ceiling  S_max(n) = 1 / (s + (1 - s)/n)  with s taken from the
@@ -86,6 +88,8 @@ def summarise(df, reps):
     baseline_job = int(seq["jobkey"].iloc[0]) or int(seq["slurm_job_id"].iloc[0])
     serial = (seq["table_s"] + seq["write_s"]).median()
     s_prof = serial / t1
+    own_t1 = {v: g["elapsed_s"].median()
+              for v, g in df[df["version"].isin(VERSIONS) & (df["workers"] == 1)].groupby("version")}
     rows = []
     for (version, n), g in df[df["version"].isin(VERSIONS)].groupby(["version", "workers"]):
         t = g["elapsed_s"].median()
@@ -94,6 +98,8 @@ def summarise(df, reps):
             version=version, workers=int(n), runs=len(g), median_s=t,
             min_s=g["elapsed_s"].min(), max_s=g["elapsed_s"].max(),
             speedup=speed, efficiency=speed / n, baseline_s=t1, baseline_job=baseline_job,
+            own_T1_s=own_t1.get(version, np.nan), overhead_s=own_t1.get(version, np.nan) - t1,
+            speedup_own_T1=own_t1.get(version, np.nan) / t,
             serial_fraction=(1 / speed - 1 / n) / (1 - 1 / n) if n > 1 else np.nan,
             amdahl_ceiling=1 / (s_prof + (1 - s_prof) / n),
             complete=len(g) >= reps, job=int(g["jobkey"].iloc[0]) or int(g["slurm_job_id"].iloc[0]),
@@ -110,7 +116,7 @@ def plot(table, t1, s_prof, out):
     workers = [1, 2, 4, 8, 16, 32]
     grid = np.array([1, 2, 4, 8, 16, 32])
     ax_t.axhline(t1, color="#6b6b6b", ls="--", lw=1.2)
-    ax_t.text(1.05, t1 * 1.04, f"sequential T(1) = {t1:,.0f} s", color="#4a4a4a", fontsize=9)
+    ax_t.text(1.05, t1 * 1.04, f"sequential run T_seq = {t1:,.0f} s", color="#4a4a4a", fontsize=9)
     ax_t.plot(grid, t1 / grid, color="#9c9c9c", lw=1, ls=":")
     ax_s.plot(grid, grid, color="#9c9c9c", lw=1, ls=":", label="ideal")
     ax_s.plot(grid, 1 / (s_prof + (1 - s_prof) / grid), color="#4a4a4a", lw=1.4, ls="--",
@@ -140,7 +146,7 @@ def plot(table, t1, s_prof, out):
         ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
     ax_e.set_xscale("log", base=2)
     for ax, ylab in ((ax_t, "Time (s), median and min-max of 5 runs"),
-                     (ax_s, "Speedup  S = T(1) / T(n)"), (ax_e, "Efficiency  E = S / n")):
+                     (ax_s, "Speedup  S = T_seq / T(n)"), (ax_e, "Efficiency  E = S / n")):
         ax.set_xticks(workers)
         ax.set_xticklabels([str(w) for w in workers])
         ax.set_xlabel("Workers n (Polars threads; otherwise processes)", fontsize=9)
@@ -149,7 +155,7 @@ def plot(table, t1, s_prof, out):
         for s in ("top", "right"):
             ax.spines[s].set_visible(False)
     ax_t.set_title("Time", loc="left", fontsize=11)
-    ax_s.set_title("Speedup", loc="left", fontsize=11)
+    ax_s.set_title("Speedup against the sequential run", loc="left", fontsize=11)
     ax_e.set_title("Efficiency", loc="left", fontsize=11)
     ax_e.set_ylim(0, 1.15)
     ax_e.set_yticks([0, .25, .5, .75, 1.0])
@@ -180,8 +186,8 @@ def main():
     plot(table, t1, s_prof, out / "strong_scaling_all.png")
 
     baseline_job = int(table["baseline_job"].iloc[0])
-    print(f"T(1) sequential job {baseline_job} = {t1:,.1f} s;  serial part (table + write) = {s_prof:.2%}")
-    show = table[["version", "workers", "runs", "median_s", "speedup", "efficiency", "serial_fraction", "amdahl_ceiling"]]
+    print(f"T_seq (sequential job {baseline_job}) = {t1:,.1f} s;  serial part (table + write) = {s_prof:.2%}")
+    show = table[["version", "workers", "runs", "median_s", "speedup", "speedup_own_T1", "overhead_s", "efficiency", "serial_fraction", "amdahl_ceiling"]]
     print(show.to_string(index=False, float_format=lambda x: f"{x:,.3f}"))
     missing = [v for v in VERSIONS if v not in set(table["version"])]
     if missing:

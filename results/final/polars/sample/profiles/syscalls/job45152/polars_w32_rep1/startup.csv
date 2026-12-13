@@ -1,0 +1,6 @@
+syscall,calls,errors,traced_s
+futex,100,0,0.055874586
+epoll_wait,1,0,0.000566006
+sched_yield,30,0,0.000278473
+newfstatat,24,5,0.000128984
+getcwd,1,0,0.000004053

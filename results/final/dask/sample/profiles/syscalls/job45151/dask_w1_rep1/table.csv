@@ -1,0 +1,7 @@
+syscall,calls,errors,traced_s
+futex,1,0,2.198091030
+read,1,0,2.198091030
+mmap,338,0,0.003367186
+madvise,1,0,0.000746012
+brk,4,0,0.000072002
+rt_sigprocmask,1,0,0.000005960

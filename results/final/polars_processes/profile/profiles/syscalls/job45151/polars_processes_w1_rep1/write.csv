@@ -1,0 +1,10 @@
+syscall,calls,errors,traced_s
+read,1,0,2.444754839
+futex,1,0,2.444754839
+close,1,0,0.136693001
+write,46,0,0.007971764
+mkdir,1,1,0.000220060
+openat,1,0,0.000211954
+newfstatat,3,0,0.000034809
+lseek,2,0,0.000008106
+ioctl,1,1,0.000004053

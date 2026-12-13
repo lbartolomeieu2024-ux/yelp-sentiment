@@ -1,0 +1,356 @@
+step=45151.15
+output=/home/pc44/scratch/profile_1m/tables_python/job45151/polars_w8_rep1.csv reference=/home/pc44/scratch/profile_1m/reference_tables/job45151/sequential_w1_rep1.csv
+dataset=full input=/home/pc44/data/yelp/sample_1m_parquet_4mb n_reviews=all profile=python
+profiles=results/final/polars/sample/profiles/python/job45151/polars_w8_rep1
+job=45151 version=polars rep=1 workers=8 cpus=16 node=fortran | load: 30.73 30.44 29.93 36/6383 2747809
+VALIDATION PASS: /home/pc44/scratch/profile_1m/tables_python/job45151/polars_w8_rep1.csv matches /home/pc44/scratch/profile_1m/reference_tables/job45151/sequential_w1_rep1.csv (807583 business/month groups)
+
+PROFILE aggregate: results/final/polars/sample/profiles/python/job45151/polars_w8_rep1/aggregate.prof
+Sun Dec 13 03:46:48 2026    results/final/polars/sample/profiles/python/job45151/polars_w8_rep1/aggregate.prof
+
+         817434 function calls (817432 primitive calls) in 0.720 seconds
+
+   Ordered by: internal time
+   List reduced from 90 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.441    0.441    0.681    0.681 run_polars.py:142(<dictcomp>)
+     1578    0.189    0.000    0.189    0.000 {method 'row_tuples' of 'builtins.PyDataFrame' objects}
+   807584    0.047    0.000    0.239    0.000 frame.py:12290(iter_rows)
+        1    0.039    0.039    0.039    0.039 {method 'collect' of 'builtins.PyLazyFrame' objects}
+     1578    0.002    0.000    0.002    0.000 {method 'slice' of 'builtins.PyDataFrame' objects}
+     1578    0.001    0.000    0.003    0.000 frame.py:6639(slice)
+     1579    0.000    0.000    0.001    0.000 frame.py:577(_from_pydf)
+     1578    0.000    0.000    0.189    0.000 frame.py:12041(rows)
+     1612    0.000    0.000    0.000    0.000 {built-in method __new__ of type object at 0x75e7e561ca00}
+        1    0.000    0.000    0.720    0.720 run_polars.py:126(aggregate_reviews)
+       11    0.000    0.000    0.000    0.000 expr.py:66(parse_into_expression)
+        3    0.000    0.000    0.000    0.000 lit.py:39(lit)
+        1    0.000    0.000    0.039    0.039 engine.py:390(collect)
+       77    0.000    0.000    0.000    0.000 {built-in method builtins.isinstance}
+      2/1    0.000    0.000    0.000    0.000 contextlib.py:141(__exit__)
+
+
+Sun Dec 13 03:46:48 2026    results/final/polars/sample/profiles/python/job45151/polars_w8_rep1/aggregate.prof
+
+         817434 function calls (817432 primitive calls) in 0.720 seconds
+
+   Ordered by: cumulative time
+   List reduced from 90 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.720    0.720 run_polars.py:126(aggregate_reviews)
+        1    0.441    0.441    0.681    0.681 run_polars.py:142(<dictcomp>)
+   807584    0.047    0.000    0.239    0.000 frame.py:12290(iter_rows)
+     1578    0.000    0.000    0.189    0.000 frame.py:12041(rows)
+     1578    0.189    0.000    0.189    0.000 {method 'row_tuples' of 'builtins.PyDataFrame' objects}
+        1    0.000    0.000    0.039    0.039 expired.py:105(wrapper)
+        1    0.000    0.000    0.039    0.039 frame.py:2076(collect)
+        1    0.000    0.000    0.039    0.039 engine.py:390(collect)
+        1    0.039    0.039    0.039    0.039 {method 'collect' of 'builtins.PyLazyFrame' objects}
+     1578    0.001    0.000    0.003    0.000 frame.py:6639(slice)
+     1578    0.002    0.000    0.002    0.000 {method 'slice' of 'builtins.PyDataFrame' objects}
+     1579    0.000    0.000    0.001    0.000 frame.py:577(_from_pydf)
+     1612    0.000    0.000    0.000    0.000 {built-in method __new__ of type object at 0x75e7e561ca00}
+       11    0.000    0.000    0.000    0.000 expr.py:66(parse_into_expression)
+        3    0.000    0.000    0.000    0.000 expr.py:392(__eq__)
+
+
+
+PROFILE compute: results/final/polars/sample/profiles/python/job45151/polars_w8_rep1/compute.prof
+Sun Dec 13 03:46:48 2026    results/final/polars/sample/profiles/python/job45151/polars_w8_rep1/compute.prof
+
+         105 function calls (99 primitive calls) in 0.006 seconds
+
+   Ordered by: internal time
+   List reduced from 42 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.004    0.004    0.004    0.004 {built-in method io.open}
+        4    0.002    0.001    0.002    0.001 {method 'disable' of '_lsprof.Profiler' objects}
+        2    0.000    0.000    0.000    0.000 pathlib.py:56(parse_parts)
+        1    0.000    0.000    0.006    0.006 timing.py:222(save)
+        1    0.000    0.000    0.006    0.006 cProfile.py:45(dump_stats)
+        2    0.000    0.000    0.000    0.000 pathlib.py:484(_parse_args)
+        4    0.000    0.000    0.000    0.000 contextlib.py:104(__init__)
+        1    0.000    0.000    0.000    0.000 pathlib.py:530(_make_child)
+        1    0.000    0.000    0.000    0.000 pathlib.py:765(__truediv__)
+        1    0.000    0.000    0.000    0.000 run_polars.py:184(run_engine)
+        9    0.000    0.000    0.000    0.000 {built-in method sys.intern}
+        1    0.000    0.000    0.000    0.000 pathlib.py:536(__str__)
+        4    0.000    0.000    0.000    0.000 contextlib.py:287(helper)
+        1    0.000    0.000    0.000    0.000 timing.py:182(__init__)
+        1    0.000    0.000    0.000    0.000 pathlib.py:523(_format_parsed_parts)
+
+
+Sun Dec 13 03:46:48 2026    results/final/polars/sample/profiles/python/job45151/polars_w8_rep1/compute.prof
+
+         105 function calls (99 primitive calls) in 0.006 seconds
+
+   Ordered by: cumulative time
+   List reduced from 42 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.006    0.006 timing.py:222(save)
+        1    0.000    0.000    0.006    0.006 cProfile.py:45(dump_stats)
+        1    0.004    0.004    0.004    0.004 {built-in method io.open}
+        1    0.000    0.000    0.002    0.002 cProfile.py:51(create_stats)
+        4    0.002    0.001    0.002    0.001 {method 'disable' of '_lsprof.Profiler' objects}
+        1    0.000    0.000    0.000    0.000 pathlib.py:765(__truediv__)
+        1    0.000    0.000    0.000    0.000 pathlib.py:530(_make_child)
+        2    0.000    0.000    0.000    0.000 pathlib.py:484(_parse_args)
+        1    0.000    0.000    0.000    0.000 run_polars.py:184(run_engine)
+        2    0.000    0.000    0.000    0.000 pathlib.py:56(parse_parts)
+        1    0.000    0.000    0.000    0.000 timing.py:182(__init__)
+        4    0.000    0.000    0.000    0.000 contextlib.py:287(helper)
+      6/3    0.000    0.000    0.000    0.000 {built-in method builtins.next}
+        1    0.000    0.000    0.000    0.000 pathlib.py:868(__new__)
+        3    0.000    0.000    0.000    0.000 timing.py:298(__call__)
+
+
+
+PROFILE read: results/final/polars/sample/profiles/python/job45151/polars_w8_rep1/read.prof
+Sun Dec 13 03:46:48 2026    results/final/polars/sample/profiles/python/job45151/polars_w8_rep1/read.prof
+
+         209 function calls (202 primitive calls) in 0.127 seconds
+
+   Ordered by: internal time
+   List reduced from 101 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.126    0.126    0.126    0.126 {method 'collect' of 'builtins.PyLazyFrame' objects}
+        1    0.000    0.000    0.000    0.000 {built-in method new_from_parquet}
+        1    0.000    0.000    0.126    0.126 engine.py:390(collect)
+        1    0.000    0.000    0.000    0.000 functions.py:488(scan_parquet)
+      2/1    0.000    0.000    0.000    0.000 contextlib.py:141(__exit__)
+        1    0.000    0.000    0.127    0.127 run_polars.py:63(read_reviews)
+        1    0.000    0.000    0.126    0.126 frame.py:2076(collect)
+        1    0.000    0.000    0.000    0.000 _builder.py:452(_init_credential_provider_builder)
+        1    0.000    0.000    0.000    0.000 wrap.py:12(wrap_df)
+      3/2    0.000    0.000    0.127    0.063 expired.py:105(wrapper)
+        4    0.000    0.000    0.000    0.000 col.py:195(__call__)
+        1    0.000    0.000    0.000    0.000 {method 'select' of 'builtins.PyLazyFrame' objects}
+      4/2    0.000    0.000    0.000    0.000 {built-in method _abc._abc_subclasscheck}
+        1    0.000    0.000    0.000    0.000 _builder.py:479(f)
+        2    0.000    0.000    0.000    0.000 pathlib.py:56(parse_parts)
+
+
+Sun Dec 13 03:46:48 2026    results/final/polars/sample/profiles/python/job45151/polars_w8_rep1/read.prof
+
+         209 function calls (202 primitive calls) in 0.127 seconds
+
+   Ordered by: cumulative time
+   List reduced from 101 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.127    0.127 run_polars.py:63(read_reviews)
+      3/2    0.000    0.000    0.127    0.063 expired.py:105(wrapper)
+        1    0.000    0.000    0.126    0.126 frame.py:2076(collect)
+        1    0.000    0.000    0.126    0.126 engine.py:390(collect)
+        1    0.126    0.126    0.126    0.126 {method 'collect' of 'builtins.PyLazyFrame' objects}
+        1    0.000    0.000    0.000    0.000 functions.py:488(scan_parquet)
+        1    0.000    0.000    0.000    0.000 {built-in method new_from_parquet}
+        1    0.000    0.000    0.000    0.000 _builder.py:452(_init_credential_provider_builder)
+        1    0.000    0.000    0.000    0.000 frame.py:4961(select)
+        1    0.000    0.000    0.000    0.000 _builder.py:479(f)
+        1    0.000    0.000    0.000    0.000 expr.py:130(parse_into_list_of_expressions)
+        1    0.000    0.000    0.000    0.000 expr.py:252(_parse_positional_inputs)
+        1    0.000    0.000    0.000    0.000 expr.py:259(<listcomp>)
+        1    0.000    0.000    0.000    0.000 _utils.py:55(_first_scan_path)
+        4    0.000    0.000    0.000    0.000 expr.py:66(parse_into_expression)
+
+
+
+PROFILE score: results/final/polars/sample/profiles/python/job45151/polars_w8_rep1/score.prof
+Sun Dec 13 03:46:48 2026    results/final/polars/sample/profiles/python/job45151/polars_w8_rep1/score.prof
+
+         7237203060 function calls (7237203046 primitive calls) in 13589.773 seconds
+
+   Ordered by: internal time
+   List reduced from 133 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+ 23065700 5521.317    0.000 5709.816    0.000 vaderSentiment.py:402(<listcomp>)
+  7532359 1770.611    0.000 1831.759    0.000 vaderSentiment.py:349(<listcomp>)
+        3 1522.841  507.614 1522.841  507.614 {method 'collect' of 'builtins.PyLazyFrame' objects}
+  1000000 1141.799    0.001 12062.150    0.012 vaderSentiment.py:232(polarity_scores)
+102519836 1101.137    0.000 9659.708    0.000 vaderSentiment.py:277(sentiment_valence)
+ 22917893  402.457    0.000  466.591    0.000 vaderSentiment.py:84(negated)
+  1000000  382.848    0.000  556.958    0.001 vaderSentiment.py:331(_but_check)
+104595238  291.897    0.000  304.306    0.000 vaderSentiment.py:170(_strip_punc_if_word)
+6034236230  278.853    0.000  278.853    0.000 {method 'lower' of 'str' objects}
+  7532359  277.717    0.000 2122.032    0.000 vaderSentiment.py:347(_special_idioms_check)
+  1000000  144.572    0.000  149.454    0.000 vaderSentiment.py:334(<listcomp>)
+  1000000  129.846    0.000  437.851    0.000 vaderSentiment.py:183(_words_and_emoticons)
+ 23065700  126.924    0.000 6303.331    0.000 vaderSentiment.py:400(_negation_check)
+  1000000   96.199    0.000  100.655    0.000 vaderSentiment.py:119(allcap_differential)
+  8568257   67.779    0.000   69.515    0.000 vaderSentiment.py:320(_least_check)
+
+
+Sun Dec 13 03:46:48 2026    results/final/polars/sample/profiles/python/job45151/polars_w8_rep1/score.prof
+
+         7237203060 function calls (7237203046 primitive calls) in 13589.773 seconds
+
+   Ordered by: cumulative time
+   List reduced from 133 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+  1000000    3.549    0.000 12065.699    0.012 sentiment.py:8(score)
+  1000000 1141.799    0.001 12062.150    0.012 vaderSentiment.py:232(polarity_scores)
+102519836 1101.137    0.000 9659.708    0.000 vaderSentiment.py:277(sentiment_valence)
+ 23065700  126.924    0.000 6303.331    0.000 vaderSentiment.py:400(_negation_check)
+ 23065700 5521.317    0.000 5709.816    0.000 vaderSentiment.py:402(<listcomp>)
+  7532359  277.717    0.000 2122.032    0.000 vaderSentiment.py:347(_special_idioms_check)
+  7532359 1770.611    0.000 1831.759    0.000 vaderSentiment.py:349(<listcomp>)
+        3    0.000    0.000 1522.842  507.614 frame.py:10758(with_columns)
+        3    0.000    0.000 1522.842  507.614 frame.py:1950(_collect_eager)
+        3    0.000    0.000 1522.842  507.614 engine.py:390(collect)
+        3 1522.841  507.614 1522.841  507.614 {method 'collect' of 'builtins.PyLazyFrame' objects}
+        1    0.000    0.000 1520.220 1520.220 run_polars.py:90(score_reviews)
+  1000000  382.848    0.000  556.958    0.001 vaderSentiment.py:331(_but_check)
+  1000000   12.023    0.000  550.619    0.001 vaderSentiment.py:161(__init__)
+ 22917893  402.457    0.000  466.591    0.000 vaderSentiment.py:84(negated)
+
+
+
+PROFILE startup: results/final/polars/sample/profiles/python/job45151/polars_w8_rep1/startup.prof
+Sun Dec 13 03:46:48 2026    results/final/polars/sample/profiles/python/job45151/polars_w8_rep1/startup.prof
+
+         550 function calls (548 primitive calls) in 0.000 seconds
+
+   Ordered by: internal time
+   List reduced from 54 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       19    0.000    0.000    0.000    0.000 {built-in method posix.lstat}
+        8    0.000    0.000    0.000    0.000 pathlib.py:56(parse_parts)
+        3    0.000    0.000    0.000    0.000 <frozen posixpath>:421(_joinrealpath)
+       20    0.000    0.000    0.000    0.000 <frozen posixpath>:71(join)
+        8    0.000    0.000    0.000    0.000 pathlib.py:484(_parse_args)
+        1    0.000    0.000    0.000    0.000 run_polars.py:164(start_engine)
+        5    0.000    0.000    0.000    0.000 {built-in method posix.stat}
+       18    0.000    0.000    0.000    0.000 pathlib.py:239(splitroot)
+       10    0.000    0.000    0.000    0.000 pathlib.py:536(__str__)
+        6    0.000    0.000    0.000    0.000 pathlib.py:504(_from_parts)
+        3    0.000    0.000    0.000    0.000 <frozen posixpath>:412(realpath)
+        2    0.000    0.000    0.000    0.000 pathlib.py:703(relative_to)
+        3    0.000    0.000    0.000    0.000 pathlib.py:981(resolve)
+        2    0.000    0.000    0.000    0.000 pathlib.py:736(is_relative_to)
+        4    0.000    0.000    0.000    0.000 run_polars.py:169(<genexpr>)
+
+
+Sun Dec 13 03:46:48 2026    results/final/polars/sample/profiles/python/job45151/polars_w8_rep1/startup.prof
+
+         550 function calls (548 primitive calls) in 0.000 seconds
+
+   Ordered by: cumulative time
+   List reduced from 54 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.000    0.000 run_polars.py:164(start_engine)
+        4    0.000    0.000    0.000    0.000 run_polars.py:169(<genexpr>)
+        3    0.000    0.000    0.000    0.000 pathlib.py:981(resolve)
+        3    0.000    0.000    0.000    0.000 <frozen posixpath>:412(realpath)
+        3    0.000    0.000    0.000    0.000 <frozen posixpath>:421(_joinrealpath)
+        8    0.000    0.000    0.000    0.000 pathlib.py:484(_parse_args)
+        6    0.000    0.000    0.000    0.000 pathlib.py:504(_from_parts)
+        8    0.000    0.000    0.000    0.000 pathlib.py:56(parse_parts)
+        3    0.000    0.000    0.000    0.000 pathlib.py:868(__new__)
+       19    0.000    0.000    0.000    0.000 {built-in method posix.lstat}
+        2    0.000    0.000    0.000    0.000 pathlib.py:736(is_relative_to)
+       20    0.000    0.000    0.000    0.000 <frozen posixpath>:71(join)
+        2    0.000    0.000    0.000    0.000 pathlib.py:703(relative_to)
+        5    0.000    0.000    0.000    0.000 pathlib.py:1008(stat)
+        5    0.000    0.000    0.000    0.000 {built-in method posix.stat}
+
+
+
+PROFILE table: results/final/polars/sample/profiles/python/job45151/polars_w8_rep1/table.prof
+Sun Dec 13 03:46:48 2026    results/final/polars/sample/profiles/python/job45151/polars_w8_rep1/table.prof
+
+         807592 function calls (807590 primitive calls) in 2.112 seconds
+
+   Ordered by: internal time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    1.161    1.161    2.112    2.112 aggregate.py:150(to_table)
+        1    0.921    0.921    0.921    0.921 {built-in method builtins.sorted}
+   807583    0.029    0.000    0.029    0.000 {method 'append' of 'list' objects}
+      2/1    0.000    0.000    0.000    0.000 contextlib.py:141(__exit__)
+        1    0.000    0.000    0.000    0.000 timing.py:44(stage)
+      2/1    0.000    0.000    0.000    0.000 {built-in method builtins.next}
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+        1    0.000    0.000    0.000    0.000 timing.py:298(__call__)
+
+
+Sun Dec 13 03:46:48 2026    results/final/polars/sample/profiles/python/job45151/polars_w8_rep1/table.prof
+
+         807592 function calls (807590 primitive calls) in 2.112 seconds
+
+   Ordered by: cumulative time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    1.161    1.161    2.112    2.112 aggregate.py:150(to_table)
+        1    0.921    0.921    0.921    0.921 {built-in method builtins.sorted}
+   807583    0.029    0.000    0.029    0.000 {method 'append' of 'list' objects}
+      2/1    0.000    0.000    0.000    0.000 contextlib.py:141(__exit__)
+      2/1    0.000    0.000    0.000    0.000 {built-in method builtins.next}
+        1    0.000    0.000    0.000    0.000 timing.py:298(__call__)
+        1    0.000    0.000    0.000    0.000 timing.py:44(stage)
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+
+
+
+PROFILE write: results/final/polars/sample/profiles/python/job45151/polars_w8_rep1/write.prof
+Sun Dec 13 03:46:48 2026    results/final/polars/sample/profiles/python/job45151/polars_w8_rep1/write.prof
+
+         15344148 function calls (15344146 primitive calls) in 4.420 seconds
+
+   Ordered by: internal time
+   List reduced from 40 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    1.909    1.909    4.077    4.077 {method 'writerows' of '_csv.writer' objects}
+  7268256    1.070    0.000    1.580    0.000 csv.py:151(<genexpr>)
+   807584    0.552    0.000    0.588    0.000 csv.py:145(_dict_to_list)
+  6460672    0.510    0.000    0.510    0.000 {method 'get' of 'dict' objects}
+        1    0.340    0.340    0.340    0.340 {method '__exit__' of '_io._IOBase' objects}
+   807585    0.036    0.000    0.036    0.000 {method 'keys' of 'dict' objects}
+        2    0.002    0.001    0.002    0.001 {built-in method posix.stat}
+        1    0.000    0.000    0.000    0.000 {built-in method io.open}
+        1    0.000    0.000    0.000    0.000 {built-in method posix.mkdir}
+        1    0.000    0.000    4.420    4.420 run_common.py:130(write_table)
+      2/1    0.000    0.000    0.000    0.000 contextlib.py:141(__exit__)
+        1    0.000    0.000    0.000    0.000 <frozen posixpath>:150(dirname)
+        1    0.000    0.000    0.000    0.000 timing.py:44(stage)
+        1    0.000    0.000    0.002    0.002 <frozen os>:200(makedirs)
+        1    0.000    0.000    0.000    0.000 <frozen posixpath>:389(normpath)
+
+
+Sun Dec 13 03:46:48 2026    results/final/polars/sample/profiles/python/job45151/polars_w8_rep1/write.prof
+
+         15344148 function calls (15344146 primitive calls) in 4.420 seconds
+
+   Ordered by: cumulative time
+   List reduced from 40 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    4.420    4.420 run_common.py:130(write_table)
+        1    0.000    0.000    4.077    4.077 csv.py:156(writerows)
+        1    1.909    1.909    4.077    4.077 {method 'writerows' of '_csv.writer' objects}
+  7268256    1.070    0.000    1.580    0.000 csv.py:151(<genexpr>)
+   807584    0.552    0.000    0.588    0.000 csv.py:145(_dict_to_list)
+  6460672    0.510    0.000    0.510    0.000 {method 'get' of 'dict' objects}
+        1    0.340    0.340    0.340    0.340 {method '__exit__' of '_io._IOBase' objects}
+   807585    0.036    0.000    0.036    0.000 {method 'keys' of 'dict' objects}
+        1    0.000    0.000    0.002    0.002 <frozen os>:200(makedirs)
+        1    0.000    0.000    0.002    0.002 <frozen genericpath>:16(exists)
+        2    0.002    0.001    0.002    0.001 {built-in method posix.stat}
+        1    0.000    0.000    0.000    0.000 {built-in method io.open}
+        1    0.000    0.000    0.000    0.000 {built-in method posix.mkdir}
+      2/1    0.000    0.000    0.000    0.000 contextlib.py:141(__exit__)
+        1    0.000    0.000    0.000    0.000 csv.py:141(writeheader)
+
+
+Profiled run: no benchmark timing row was recorded.
+load after: 66.31 52.15 39.45 50/6054 2758447

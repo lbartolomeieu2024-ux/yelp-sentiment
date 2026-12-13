@@ -1,0 +1,13 @@
+syscall,calls,errors,traced_s
+futex,25,13,0.020568848
+openat,1,0,0.001161098
+madvise,13,0,0.000569105
+close,1,0,0.000125885
+sched_yield,5,0,0.000075102
+epoll_wait,1,0,0.000039101
+write,1,0,0.000014067
+lseek,2,0,0.000008106
+getpid,1,0,0.000005960
+newfstatat,1,0,0.000005007
+ioctl,1,1,0.000005007
+gettid,1,0,0.000003099

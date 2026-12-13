@@ -1,0 +1,340 @@
+step=45151.6
+output=/home/pc44/scratch/profile_1m/tables_python/job45151/processes_w16_rep1.csv reference=/home/pc44/scratch/profile_1m/reference_tables/job45151/sequential_w1_rep1.csv
+dataset=full input=/home/pc44/data/yelp/sample_1m.json n_reviews=all profile=python
+profiles=results/final/processes/sample/profiles/python/job45151/processes_w16_rep1
+job=45151 version=processes rep=1 workers=16 cpus=32 node=fortran | load: 35.79 33.95 38.04 32/6233 2704410
+VALIDATION PASS: /home/pc44/scratch/profile_1m/tables_python/job45151/processes_w16_rep1.csv matches /home/pc44/scratch/profile_1m/reference_tables/job45151/sequential_w1_rep1.csv (807583 business/month groups)
+
+PROFILE compute: results/final/processes/sample/profiles/python/job45151/processes_w16_rep1/compute.prof
+Sun Dec 13 01:07:55 2026    results/final/processes/sample/profiles/python/job45151/processes_w16_rep1/compute.prof
+
+         9472 function calls (9470 primitive calls) in 120.035 seconds
+
+   Ordered by: internal time
+   List reduced from 63 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      316  120.019    0.380  120.019    0.380 {method 'acquire' of '_thread.lock' objects}
+      181    0.009    0.000    0.009    0.000 {method 'readline' of '_io.BufferedReader' objects}
+      182    0.001    0.000  120.021    0.659 _base.py:428(result)
+       67    0.001    0.000  120.020    1.791 threading.py:288(wait)
+      182    0.001    0.000    0.001    0.000 timing.py:354(add_times)
+      182    0.000    0.000    0.001    0.000 contextlib.py:104(__init__)
+      182    0.000    0.000    0.002    0.000 process.py:767(submit)
+      182    0.000    0.000    0.001    0.000 contextlib.py:287(helper)
+      364    0.000    0.000    0.000    0.000 threading.py:264(__enter__)
+      182    0.000    0.000    0.000    0.000 queue.py:122(put)
+      182    0.000    0.000    0.001    0.000 timing.py:97(profile_stage)
+      182    0.000    0.000    0.000    0.000 threading.py:236(__init__)
+        1    0.000    0.000    0.000    0.000 {built-in method io.open}
+      182    0.000    0.000    0.000    0.000 _base.py:328(__init__)
+        1    0.000    0.000    0.010    0.010 io_utils.py:16(split_byte_ranges)
+
+
+Sun Dec 13 01:07:55 2026    results/final/processes/sample/profiles/python/job45151/processes_w16_rep1/compute.prof
+
+         9472 function calls (9470 primitive calls) in 120.035 seconds
+
+   Ordered by: cumulative time
+   List reduced from 63 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      182    0.001    0.000  120.021    0.659 _base.py:428(result)
+       67    0.001    0.000  120.020    1.791 threading.py:288(wait)
+      316  120.019    0.380  120.019    0.380 {method 'acquire' of '_thread.lock' objects}
+        1    0.000    0.000   14.239   14.239 run_processes.py:126(run_engine)
+        1    0.000    0.000    0.010    0.010 io_utils.py:29(ranges_for_batch_size)
+        1    0.000    0.000    0.010    0.010 io_utils.py:16(split_byte_ranges)
+      181    0.009    0.000    0.009    0.000 {method 'readline' of '_io.BufferedReader' objects}
+        1    0.000    0.000    0.002    0.002 run_processes.py:133(<listcomp>)
+      182    0.000    0.000    0.002    0.000 process.py:767(submit)
+      182    0.000    0.000    0.001    0.000 timing.py:97(profile_stage)
+      182    0.000    0.000    0.001    0.000 contextlib.py:287(helper)
+      182    0.001    0.000    0.001    0.000 timing.py:354(add_times)
+      182    0.000    0.000    0.001    0.000 process.py:77(wakeup)
+      182    0.000    0.000    0.001    0.000 contextlib.py:104(__init__)
+      182    0.000    0.000    0.001    0.000 connection.py:181(send_bytes)
+
+
+
+PROFILE merge: results/final/processes/sample/profiles/python/job45151/processes_w16_rep1/merge.prof
+Sun Dec 13 01:07:55 2026    results/final/processes/sample/profiles/python/job45151/processes_w16_rep1/merge.prof
+
+         971015 function calls in 1.035 seconds
+
+   Ordered by: internal time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      182    0.746    0.004    1.034    0.006 aggregate.py:128(merge_into)
+   969559    0.288    0.000    0.288    0.000 {method 'get' of 'dict' objects}
+      182    0.000    0.000    0.000    0.000 contextlib.py:141(__exit__)
+      364    0.000    0.000    0.000    0.000 {built-in method time.perf_counter}
+      182    0.000    0.000    0.000    0.000 timing.py:44(stage)
+      182    0.000    0.000    0.000    0.000 {built-in method builtins.next}
+      182    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+      182    0.000    0.000    0.000    0.000 {method 'items' of 'dict' objects}
+
+
+Sun Dec 13 01:07:55 2026    results/final/processes/sample/profiles/python/job45151/processes_w16_rep1/merge.prof
+
+         971015 function calls in 1.035 seconds
+
+   Ordered by: cumulative time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      182    0.746    0.004    1.034    0.006 aggregate.py:128(merge_into)
+   969559    0.288    0.000    0.288    0.000 {method 'get' of 'dict' objects}
+      182    0.000    0.000    0.000    0.000 contextlib.py:141(__exit__)
+      182    0.000    0.000    0.000    0.000 {built-in method builtins.next}
+      182    0.000    0.000    0.000    0.000 timing.py:44(stage)
+      364    0.000    0.000    0.000    0.000 {built-in method time.perf_counter}
+      182    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+      182    0.000    0.000    0.000    0.000 {method 'items' of 'dict' objects}
+
+
+
+PROFILE read: results/final/processes/sample/profiles/python/job45151/processes_w16_rep1/read.prof
+Sun Dec 13 01:07:55 2026    results/final/processes/sample/profiles/python/job45151/processes_w16_rep1/read.prof
+
+         25001820 function calls in 12.180 seconds
+
+   Ordered by: internal time
+   List reduced from 20 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+  1000000    2.815    0.000    2.815    0.000 decoder.py:343(raw_decode)
+  1000182    1.470    0.000   11.306    0.000 io_utils.py:48(read_reviews_range)
+  1000000    1.408    0.000    8.717    0.000 __init__.py:299(loads)
+  1000000    1.350    0.000    5.051    0.000 decoder.py:332(decode)
+  1000000    1.205    0.000    1.745    0.000 __init__.py:244(detect_encoding)
+  1000182    0.632    0.000    1.119    0.000 io_utils.py:35(read_range)
+  2000000    0.619    0.000    0.619    0.000 {method 'match' of 're.Pattern' objects}
+  3000000    0.433    0.000    0.433    0.000 {method 'startswith' of 'bytes' objects}
+  2000364    0.373    0.000   11.956    0.000 {built-in method builtins.next}
+  1000000    0.342    0.000    0.342    0.000 {method 'readline' of '_io.BufferedReader' objects}
+  3000000    0.324    0.000    0.324    0.000 {built-in method builtins.len}
+  1000000    0.288    0.000    0.288    0.000 {method 'decode' of 'bytes' objects}
+  2000000    0.224    0.000    0.224    0.000 {built-in method builtins.isinstance}
+  1000182    0.224    0.000    0.657    0.000 contextlib.py:141(__exit__)
+  1000182    0.215    0.000    0.277    0.000 timing.py:44(stage)
+
+
+Sun Dec 13 01:07:55 2026    results/final/processes/sample/profiles/python/job45151/processes_w16_rep1/read.prof
+
+         25001820 function calls in 12.180 seconds
+
+   Ordered by: cumulative time
+   List reduced from 20 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+  2000364    0.373    0.000   11.956    0.000 {built-in method builtins.next}
+  1000182    1.470    0.000   11.306    0.000 io_utils.py:48(read_reviews_range)
+  1000000    1.408    0.000    8.717    0.000 __init__.py:299(loads)
+  1000000    1.350    0.000    5.051    0.000 decoder.py:332(decode)
+  1000000    2.815    0.000    2.815    0.000 decoder.py:343(raw_decode)
+  1000000    1.205    0.000    1.745    0.000 __init__.py:244(detect_encoding)
+  1000182    0.632    0.000    1.119    0.000 io_utils.py:35(read_range)
+  1000182    0.224    0.000    0.657    0.000 contextlib.py:141(__exit__)
+  2000000    0.619    0.000    0.619    0.000 {method 'match' of 're.Pattern' objects}
+  3000000    0.433    0.000    0.433    0.000 {method 'startswith' of 'bytes' objects}
+  1000000    0.342    0.000    0.342    0.000 {method 'readline' of '_io.BufferedReader' objects}
+  3000000    0.324    0.000    0.324    0.000 {built-in method builtins.len}
+  1000000    0.288    0.000    0.288    0.000 {method 'decode' of 'bytes' objects}
+  1000182    0.215    0.000    0.277    0.000 timing.py:44(stage)
+  2000000    0.224    0.000    0.224    0.000 {built-in method builtins.isinstance}
+
+
+
+PROFILE score: results/final/processes/sample/profiles/python/job45151/processes_w16_rep1/score.prof
+Sun Dec 13 01:07:55 2026    results/final/processes/sample/profiles/python/job45151/processes_w16_rep1/score.prof
+
+         7243174743 function calls in 1835.078 seconds
+
+   Ordered by: internal time
+   List reduced from 54 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+ 23065700  666.155    0.000  886.246    0.000 vaderSentiment.py:402(<listcomp>)
+6034236230  325.187    0.000  325.187    0.000 {method 'lower' of 'str' objects}
+  7532359  218.539    0.000  290.664    0.000 vaderSentiment.py:349(<listcomp>)
+  1000000  158.454    0.000 1829.608    0.002 vaderSentiment.py:232(polarity_scores)
+102519836  123.523    0.000 1470.301    0.000 vaderSentiment.py:277(sentiment_valence)
+ 22917893   62.141    0.000   73.715    0.000 vaderSentiment.py:84(negated)
+104595238   33.076    0.000   47.218    0.000 vaderSentiment.py:170(_strip_punc_if_word)
+  1000000   29.331    0.000   80.380    0.000 vaderSentiment.py:331(_but_check)
+  7532359   25.031    0.000  330.085    0.000 vaderSentiment.py:347(_special_idioms_check)
+ 23065700   21.180    0.000  981.140    0.000 vaderSentiment.py:400(_negation_check)
+  1000000   17.223    0.000   22.850    0.000 vaderSentiment.py:334(<listcomp>)
+ 66986806   15.280    0.000   15.280    0.000 {method 'index' of 'list' objects}
+  1000000   14.772    0.000   65.690    0.000 vaderSentiment.py:183(_words_and_emoticons)
+ 52285680   13.594    0.000   13.594    0.000 {method 'format' of 'str' objects}
+  1000000   11.350    0.000   16.295    0.000 vaderSentiment.py:119(allcap_differential)
+
+
+Sun Dec 13 01:07:55 2026    results/final/processes/sample/profiles/python/job45151/processes_w16_rep1/score.prof
+
+         7243174743 function calls in 1835.078 seconds
+
+   Ordered by: cumulative time
+   List reduced from 54 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+  1000000    1.714    0.000 1831.321    0.002 sentiment.py:8(score)
+  1000000  158.454    0.000 1829.608    0.002 vaderSentiment.py:232(polarity_scores)
+102519836  123.523    0.000 1470.301    0.000 vaderSentiment.py:277(sentiment_valence)
+ 23065700   21.180    0.000  981.140    0.000 vaderSentiment.py:400(_negation_check)
+ 23065700  666.155    0.000  886.246    0.000 vaderSentiment.py:402(<listcomp>)
+  7532359   25.031    0.000  330.085    0.000 vaderSentiment.py:347(_special_idioms_check)
+6034236230  325.187    0.000  325.187    0.000 {method 'lower' of 'str' objects}
+  7532359  218.539    0.000  290.664    0.000 vaderSentiment.py:349(<listcomp>)
+  1000000    1.416    0.000   83.499    0.000 vaderSentiment.py:161(__init__)
+  1000000   29.331    0.000   80.380    0.000 vaderSentiment.py:331(_but_check)
+ 22917893   62.141    0.000   73.715    0.000 vaderSentiment.py:84(negated)
+  1000000   14.772    0.000   65.690    0.000 vaderSentiment.py:183(_words_and_emoticons)
+104595238   33.076    0.000   47.218    0.000 vaderSentiment.py:170(_strip_punc_if_word)
+  1000000   17.223    0.000   22.850    0.000 vaderSentiment.py:334(<listcomp>)
+  1000000    3.289    0.000   18.629    0.000 vaderSentiment.py:475(score_valence)
+
+
+
+PROFILE startup: results/final/processes/sample/profiles/python/job45151/processes_w16_rep1/startup.prof
+Sun Dec 13 01:07:55 2026    results/final/processes/sample/profiles/python/job45151/processes_w16_rep1/startup.prof
+
+         2956 function calls (2948 primitive calls) in 0.010 seconds
+
+   Ordered by: internal time
+   List reduced from 285 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       16    0.004    0.000    0.004    0.000 {built-in method posix.fork}
+       16    0.001    0.000    0.005    0.000 popen_fork.py:62(_launch)
+       16    0.000    0.000    0.001    0.000 process.py:80(__init__)
+       16    0.000    0.000    0.007    0.000 process.py:756(_spawn_process)
+       18    0.000    0.000    0.000    0.000 util.py:186(__init__)
+       16    0.000    0.000    0.006    0.000 context.py:278(_Popen)
+       16    0.000    0.000    0.006    0.000 process.py:110(start)
+       14    0.000    0.000    0.000    0.000 synchronize.py:50(__init__)
+       21    0.000    0.000    0.000    0.000 {method 'acquire' of '_thread.lock' objects}
+        3    0.000    0.000    0.000    0.000 {built-in method io.open_code}
+       12    0.000    0.000    0.000    0.000 {built-in method builtins.__build_class__}
+       16    0.000    0.000    0.000    0.000 process.py:61(_cleanup)
+        1    0.000    0.000    0.000    0.000 {built-in method _thread.start_new_thread}
+       22    0.000    0.000    0.000    0.000 threading.py:236(__init__)
+       14    0.000    0.000    0.000    0.000 {built-in method posix.stat}
+
+
+Sun Dec 13 01:07:55 2026    results/final/processes/sample/profiles/python/job45151/processes_w16_rep1/startup.prof
+
+         2956 function calls (2948 primitive calls) in 0.010 seconds
+
+   Ordered by: cumulative time
+   List reduced from 285 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.010    0.010 run_processes.py:102(start_engine)
+        1    0.000    0.000    0.008    0.008 run_processes.py:109(<listcomp>)
+       16    0.000    0.000    0.008    0.001 process.py:767(submit)
+       16    0.000    0.000    0.008    0.000 process.py:723(_start_executor_manager_thread)
+        1    0.000    0.000    0.007    0.007 process.py:748(_launch_processes)
+       16    0.000    0.000    0.007    0.000 process.py:756(_spawn_process)
+       16    0.000    0.000    0.006    0.000 process.py:110(start)
+       16    0.000    0.000    0.006    0.000 context.py:278(_Popen)
+       16    0.000    0.000    0.005    0.000 popen_fork.py:15(__init__)
+       16    0.001    0.000    0.005    0.000 popen_fork.py:62(_launch)
+       16    0.004    0.000    0.004    0.000 {built-in method posix.fork}
+      4/3    0.000    0.000    0.001    0.000 <frozen importlib._bootstrap>:1165(_find_and_load)
+      4/3    0.000    0.000    0.001    0.000 <frozen importlib._bootstrap>:1120(_find_and_load_unlocked)
+      4/3    0.000    0.000    0.001    0.000 <frozen importlib._bootstrap>:666(_load_unlocked)
+        3    0.000    0.000    0.001    0.000 <frozen importlib._bootstrap_external>:934(exec_module)
+
+
+
+PROFILE table: results/final/processes/sample/profiles/python/job45151/processes_w16_rep1/table.prof
+Sun Dec 13 01:07:55 2026    results/final/processes/sample/profiles/python/job45151/processes_w16_rep1/table.prof
+
+         807592 function calls (807590 primitive calls) in 2.026 seconds
+
+   Ordered by: internal time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    1.312    1.312    2.026    2.026 aggregate.py:150(to_table)
+        1    0.684    0.684    0.684    0.684 {built-in method builtins.sorted}
+   807583    0.030    0.000    0.030    0.000 {method 'append' of 'list' objects}
+      2/1    0.000    0.000    0.000    0.000 contextlib.py:141(__exit__)
+        1    0.000    0.000    0.000    0.000 timing.py:44(stage)
+      2/1    0.000    0.000    0.000    0.000 {built-in method builtins.next}
+        1    0.000    0.000    0.000    0.000 timing.py:298(__call__)
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+
+
+Sun Dec 13 01:07:55 2026    results/final/processes/sample/profiles/python/job45151/processes_w16_rep1/table.prof
+
+         807592 function calls (807590 primitive calls) in 2.026 seconds
+
+   Ordered by: cumulative time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    1.312    1.312    2.026    2.026 aggregate.py:150(to_table)
+        1    0.684    0.684    0.684    0.684 {built-in method builtins.sorted}
+   807583    0.030    0.000    0.030    0.000 {method 'append' of 'list' objects}
+      2/1    0.000    0.000    0.000    0.000 contextlib.py:141(__exit__)
+      2/1    0.000    0.000    0.000    0.000 {built-in method builtins.next}
+        1    0.000    0.000    0.000    0.000 timing.py:298(__call__)
+        1    0.000    0.000    0.000    0.000 timing.py:44(stage)
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+
+
+
+PROFILE write: results/final/processes/sample/profiles/python/job45151/processes_w16_rep1/write.prof
+Sun Dec 13 01:07:55 2026    results/final/processes/sample/profiles/python/job45151/processes_w16_rep1/write.prof
+
+         15344148 function calls (15344146 primitive calls) in 4.082 seconds
+
+   Ordered by: internal time
+   List reduced from 40 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    1.878    1.878    3.978    3.978 {method 'writerows' of '_csv.writer' objects}
+  7268256    1.063    0.000    1.539    0.000 csv.py:151(<genexpr>)
+   807584    0.526    0.000    0.561    0.000 csv.py:145(_dict_to_list)
+  6460672    0.476    0.000    0.476    0.000 {method 'get' of 'dict' objects}
+        1    0.103    0.103    0.103    0.103 {method '__exit__' of '_io._IOBase' objects}
+   807585    0.036    0.000    0.036    0.000 {method 'keys' of 'dict' objects}
+        2    0.000    0.000    0.000    0.000 {built-in method posix.stat}
+        1    0.000    0.000    0.000    0.000 {built-in method io.open}
+        1    0.000    0.000    0.000    0.000 {built-in method posix.mkdir}
+        1    0.000    0.000    4.082    4.082 run_common.py:130(write_table)
+        1    0.000    0.000    0.000    0.000 <frozen posixpath>:150(dirname)
+        1    0.000    0.000    0.001    0.001 <frozen os>:200(makedirs)
+        1    0.000    0.000    0.000    0.000 csv.py:153(writerow)
+        1    0.000    0.000    0.000    0.000 csv.py:141(writeheader)
+        1    0.000    0.000    0.000    0.000 {method 'writerow' of '_csv.writer' objects}
+
+
+Sun Dec 13 01:07:55 2026    results/final/processes/sample/profiles/python/job45151/processes_w16_rep1/write.prof
+
+         15344148 function calls (15344146 primitive calls) in 4.082 seconds
+
+   Ordered by: cumulative time
+   List reduced from 40 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    4.082    4.082 run_common.py:130(write_table)
+        1    0.000    0.000    3.978    3.978 csv.py:156(writerows)
+        1    1.878    1.878    3.978    3.978 {method 'writerows' of '_csv.writer' objects}
+  7268256    1.063    0.000    1.539    0.000 csv.py:151(<genexpr>)
+   807584    0.526    0.000    0.561    0.000 csv.py:145(_dict_to_list)
+  6460672    0.476    0.000    0.476    0.000 {method 'get' of 'dict' objects}
+        1    0.103    0.103    0.103    0.103 {method '__exit__' of '_io._IOBase' objects}
+   807585    0.036    0.000    0.036    0.000 {method 'keys' of 'dict' objects}
+        1    0.000    0.000    0.001    0.001 <frozen os>:200(makedirs)
+        1    0.000    0.000    0.000    0.000 <frozen genericpath>:16(exists)
+        2    0.000    0.000    0.000    0.000 {built-in method posix.stat}
+        1    0.000    0.000    0.000    0.000 {built-in method io.open}
+        1    0.000    0.000    0.000    0.000 {built-in method posix.mkdir}
+        1    0.000    0.000    0.000    0.000 csv.py:141(writeheader)
+        1    0.000    0.000    0.000    0.000 csv.py:153(writerow)
+
+
+Profiled run: no benchmark timing row was recorded.
+load after: 39.49 37.05 38.70 32/6224 2704984

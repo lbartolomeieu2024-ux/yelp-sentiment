@@ -1,0 +1,3 @@
+worker_pid,thread_id,batches,n_reviews,read_worker_s,score_worker_s,aggregate_worker_s,busy_worker_s,cpu_worker_s,first_start_epoch_s,last_end_epoch_s
+2717221,NA,91,500023,NA,NA,NA,826.760995,816.6367,1797122127.589962,1797122954.657350
+2717224,NA,91,499977,NA,NA,NA,830.351806,820.754947,1797122127.590338,1797122958.243063

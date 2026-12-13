@@ -1,0 +1,8 @@
+syscall,calls,errors,traced_s
+close,1,0,0.143909931
+write,46,0,0.012241364
+newfstatat,3,0,0.000366926
+openat,1,0,0.000149965
+mkdir,1,1,0.000107050
+lseek,2,0,0.000007153
+ioctl,1,1,0.000004053

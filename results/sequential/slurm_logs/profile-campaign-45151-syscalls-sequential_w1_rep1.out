@@ -1,0 +1,15 @@
+step=45151.22
+output=/home/pc44/scratch/profile_1m/tables_syscalls/job45151/sequential_w1_rep1.csv reference=/home/pc44/scratch/profile_1m/reference_tables/job45151/sequential_w1_rep1.csv
+dataset=full input=/home/pc44/data/yelp/sample_1m.json n_reviews=all profile=syscalls
+profiles=results/sequential/profiles/syscalls/job45151/sequential_w1_rep1
+job=45151 version=sequential rep=1 workers=1 cpus=2 node=fortran | load: 37.32 34.88 32.49 29/5811 2786509
+VALIDATION PASS: /home/pc44/scratch/profile_1m/tables_syscalls/job45151/sequential_w1_rep1.csv matches /home/pc44/scratch/profile_1m/reference_tables/job45151/sequential_w1_rep1.csv (807583 business/month groups)
+Syscall stage markers recorded; summaries are built after the tracer exits.
+SYSCALL PROFILE compute: /home/pc44/profile1m/results/sequential/profiles/syscalls/job45151/sequential_w1_rep1/compute.csv
+SYSCALL PROFILE read: /home/pc44/profile1m/results/sequential/profiles/syscalls/job45151/sequential_w1_rep1/read.csv
+SYSCALL PROFILE score: /home/pc44/profile1m/results/sequential/profiles/syscalls/job45151/sequential_w1_rep1/score.csv
+SYSCALL PROFILE startup: /home/pc44/profile1m/results/sequential/profiles/syscalls/job45151/sequential_w1_rep1/startup.csv
+SYSCALL PROFILE table: /home/pc44/profile1m/results/sequential/profiles/syscalls/job45151/sequential_w1_rep1/table.csv
+SYSCALL PROFILE write: /home/pc44/profile1m/results/sequential/profiles/syscalls/job45151/sequential_w1_rep1/write.csv
+Syscall-profiled run: no benchmark timing row was recorded.
+load after: 26.84 28.89 30.50 29/5826 2788211

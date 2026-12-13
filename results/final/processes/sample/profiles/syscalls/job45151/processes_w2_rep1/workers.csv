@@ -1,0 +1,3 @@
+worker_pid,thread_id,batches,n_reviews,read_worker_s,score_worker_s,aggregate_worker_s,busy_worker_s,cpu_worker_s,first_start_epoch_s,last_end_epoch_s
+2790641,NA,91,499874,NA,NA,NA,238.991979,228.602845,1797135562.388324,1797135801.787217
+2790642,NA,91,500126,NA,NA,NA,239.629922,228.63712,1797135562.388324,1797135802.418144

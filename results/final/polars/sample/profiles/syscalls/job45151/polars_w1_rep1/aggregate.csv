@@ -1,0 +1,6 @@
+syscall,calls,errors,traced_s
+futex,120,28,4.034676313
+madvise,120,0,0.012562275
+mmap,416,0,0.002390862
+munmap,5,0,0.001865864
+sched_yield,33,0,0.000143528

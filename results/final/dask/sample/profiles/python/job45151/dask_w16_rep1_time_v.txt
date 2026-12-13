@@ -1,0 +1,23 @@
+	Command being timed: ".venv/bin/python scripts/run_dask.py --input /home/pc44/data/yelp/sample_1m_parquet_4mb --workers 16 --repetition 1 --cache warm --reference /home/pc44/scratch/profile_1m/reference_tables/job45151/sequential_w1_rep1.csv --output /home/pc44/scratch/profile_1m/tables_python/job45151/dask_w16_rep1.csv --results results/final/dask/sample/timings/job45151/dask_w16_rep1.csv --profile-dir results/final/dask/sample/profiles/python/job45151/dask_w16_rep1 --profile python --memory-limit 3072MiB"
+	User time (seconds): 1818.74
+	System time (seconds): 12.04
+	Percent of CPU this job got: 1395%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:11.17
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1301268
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 4
+	Minor (reclaiming a frame) page faults: 1939881
+	Voluntary context switches: 1176114
+	Involuntary context switches: 3871
+	Swaps: 0
+	File system inputs: 92520
+	File system outputs: 97680
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

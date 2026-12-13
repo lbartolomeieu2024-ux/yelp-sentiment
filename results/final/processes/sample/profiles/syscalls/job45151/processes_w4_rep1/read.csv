@@ -1,0 +1,7 @@
+syscall,calls,errors,traced_s
+openat,182,0,0.628189087
+read,744,0,0.082193613
+close,182,0,0.002613783
+lseek,364,0,0.001811504
+newfstatat,182,0,0.001560688
+ioctl,182,182,0.001133680

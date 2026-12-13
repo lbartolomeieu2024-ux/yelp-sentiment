@@ -1,0 +1,9 @@
+syscall,calls,errors,traced_s
+futex,866,82,0.992971420
+poll,132,0,0.753047943
+read,1,0,0.068049669
+munmap,5,0,0.004138708
+mmap,159,0,0.002748728
+write,87,0,0.000960350
+clock_gettime,2,0,0.000018835
+getpid,2,0,0.000013113

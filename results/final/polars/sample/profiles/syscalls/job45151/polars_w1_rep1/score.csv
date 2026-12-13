@@ -1,0 +1,11 @@
+syscall,calls,errors,traced_s
+futex,2319,821,3462.244202375
+clock_gettime,6000000,0,21.598612309
+gettid,3000546,0,10.980014324
+madvise,1711,0,0.020293713
+munmap,546,0,0.012951374
+mmap,555,0,0.006819963
+sched_yield,95,0,0.000752687
+mprotect,41,0,0.000294685
+rt_sigprocmask,4,0,0.000043869
+sched_getaffinity,2,1,0.000015020

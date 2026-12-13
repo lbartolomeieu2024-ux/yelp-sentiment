@@ -1,0 +1,3 @@
+worker_pid,thread_id,batches,n_reviews,read_worker_s,score_worker_s,aggregate_worker_s,busy_worker_s,cpu_worker_s,first_start_epoch_s,last_end_epoch_s
+2800284,2800290,NA,499135,NA,417.036827,NA,417.036827,197.450147,1797137873.987947,1797138362.297845
+2800284,2800291,NA,500865,NA,417.95315,NA,417.95315,196.901084,1797137873.993047,1797138362.328475

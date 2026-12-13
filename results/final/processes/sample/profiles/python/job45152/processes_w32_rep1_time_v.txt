@@ -1,0 +1,23 @@
+	Command being timed: ".venv/bin/python scripts/run_processes.py --input /home/pc44/data/yelp/sample_1m.json --workers 32 --repetition 1 --cache warm --reference /home/pc44/scratch/profile_1m/reference_tables/job45151/sequential_w1_rep1.csv --output /home/pc44/scratch/profile_1m/tables_python/job45152/processes_w32_rep1.csv --results results/final/processes/sample/timings/job45152/processes_w32_rep1.csv --profile-dir results/final/processes/sample/profiles/python/job45152/processes_w32_rep1 --profile python --batch-size 4194304 --start-method fork"
+	User time (seconds): 1835.43
+	System time (seconds): 1.09
+	Percent of CPU this job got: 2379%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:17.18
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1194768
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 1
+	Minor (reclaiming a frame) page faults: 503883
+	Voluntary context switches: 4578
+	Involuntary context switches: 2432
+	Swaps: 0
+	File system inputs: 92832
+	File system outputs: 97128
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

@@ -1,0 +1,3 @@
+syscall,calls,errors,traced_s
+mmap,22,0,0.000509501
+brk,8,0,0.000142097

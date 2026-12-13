@@ -1,0 +1,16 @@
+step=45152.6
+output=/home/pc44/scratch/profile_1m/tables_syscalls/job45152/polars_w32_rep1.csv reference=/home/pc44/scratch/profile_1m/reference_tables/job45151/sequential_w1_rep1.csv
+dataset=full input=/home/pc44/data/yelp/sample_1m_parquet_4mb n_reviews=all profile=syscalls
+profiles=results/final/polars/sample/profiles/syscalls/job45152/polars_w32_rep1
+job=45152 version=polars rep=1 workers=32 cpus=64 node=fortran | load: 45.58 47.75 40.78 49/5831 2826656
+VALIDATION PASS: /home/pc44/scratch/profile_1m/tables_syscalls/job45152/polars_w32_rep1.csv matches /home/pc44/scratch/profile_1m/reference_tables/job45151/sequential_w1_rep1.csv (807583 business/month groups)
+Syscall stage markers recorded; summaries are built after the tracer exits.
+SYSCALL PROFILE aggregate: /home/pc44/profile1m/results/final/polars/sample/profiles/syscalls/job45152/polars_w32_rep1/aggregate.csv
+SYSCALL PROFILE compute: /home/pc44/profile1m/results/final/polars/sample/profiles/syscalls/job45152/polars_w32_rep1/compute.csv
+SYSCALL PROFILE read: /home/pc44/profile1m/results/final/polars/sample/profiles/syscalls/job45152/polars_w32_rep1/read.csv
+SYSCALL PROFILE score: /home/pc44/profile1m/results/final/polars/sample/profiles/syscalls/job45152/polars_w32_rep1/score.csv
+SYSCALL PROFILE startup: /home/pc44/profile1m/results/final/polars/sample/profiles/syscalls/job45152/polars_w32_rep1/startup.csv
+SYSCALL PROFILE table: /home/pc44/profile1m/results/final/polars/sample/profiles/syscalls/job45152/polars_w32_rep1/table.csv
+SYSCALL PROFILE write: /home/pc44/profile1m/results/final/polars/sample/profiles/syscalls/job45152/polars_w32_rep1/write.csv
+Syscall-profiled run: no benchmark timing row was recorded.
+load after: 43.71 42.53 41.37 43/5753 2830265

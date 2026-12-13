@@ -1,0 +1,17 @@
+step=45151.29
+output=/home/pc44/scratch/profile_1m/tables_syscalls/job45151/dask_w2_rep1.csv reference=/home/pc44/scratch/profile_1m/reference_tables/job45151/sequential_w1_rep1.csv
+dataset=full input=/home/pc44/data/yelp/sample_1m_parquet_4mb n_reviews=all profile=syscalls
+profiles=results/final/dask/sample/profiles/syscalls/job45151/dask_w2_rep1
+job=45151 version=dask rep=1 workers=2 cpus=4 node=fortran | load: 21.38 23.13 25.47 8/5550 2794850
+Dask ready: workers=2, memory_limit=3072MiB, max_in_flight=4
+VALIDATION PASS: /home/pc44/scratch/profile_1m/tables_syscalls/job45151/dask_w2_rep1.csv matches /home/pc44/scratch/profile_1m/reference_tables/job45151/sequential_w1_rep1.csv (807583 business/month groups)
+Syscall stage markers recorded; summaries are built after the tracer exits.
+SYSCALL PROFILE compute: /home/pc44/profile1m/results/final/dask/sample/profiles/syscalls/job45151/dask_w2_rep1/compute.csv
+SYSCALL PROFILE merge: /home/pc44/profile1m/results/final/dask/sample/profiles/syscalls/job45151/dask_w2_rep1/merge.csv
+SYSCALL PROFILE read: /home/pc44/profile1m/results/final/dask/sample/profiles/syscalls/job45151/dask_w2_rep1/read.csv
+SYSCALL PROFILE score: /home/pc44/profile1m/results/final/dask/sample/profiles/syscalls/job45151/dask_w2_rep1/score.csv
+SYSCALL PROFILE startup: /home/pc44/profile1m/results/final/dask/sample/profiles/syscalls/job45151/dask_w2_rep1/startup.csv
+SYSCALL PROFILE table: /home/pc44/profile1m/results/final/dask/sample/profiles/syscalls/job45151/dask_w2_rep1/table.csv
+SYSCALL PROFILE write: /home/pc44/profile1m/results/final/dask/sample/profiles/syscalls/job45151/dask_w2_rep1/write.csv
+Syscall-profiled run: no benchmark timing row was recorded.
+load after: 22.46 22.44 24.47 23/5543 2795999

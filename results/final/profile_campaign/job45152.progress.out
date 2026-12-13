@@ -1,0 +1,72 @@
+2026-12-13T06:51:44+01:00 checking inputs
+JSON: 1000000 reviews | Parquet: 1000000 reviews in 182 parts
+INPUT CHECK PASS: both inputs hold the same 1000000 reviews (sha256 882f9c63873441c8...)
+method               tasks        w1      w2      w4      w8     w16     w32   (tasks per worker)
+processes              182     182.0    91.0    45.5    22.8    11.4     5.7
+dask                   182     182.0    91.0    45.5    22.8    11.4     5.7
+polars_processes      1078    1078.0   539.0   269.5   134.8    67.4    33.7
+polars (threads)   no tasks: one table, the Rust engine shares its rows between threads
+TASK CHECK PASS: every task-based method has at least 128 tasks
+2026-12-13T06:51:50+01:00 reference: /home/pc44/scratch/profile_1m/reference_tables/job45151/sequential_w1_rep1.csv
+2026-12-13T06:51:50+01:00 [1/50] python sequential w1: already complete, skipped
+2026-12-13T06:51:50+01:00 [2/50] python processes w1: already complete, skipped
+2026-12-13T06:51:50+01:00 [3/50] python processes w2: already complete, skipped
+2026-12-13T06:51:50+01:00 [4/50] python processes w4: already complete, skipped
+2026-12-13T06:51:50+01:00 [5/50] python processes w8: already complete, skipped
+2026-12-13T06:51:50+01:00 [6/50] python processes w16: already complete, skipped
+2026-12-13T06:51:50+01:00 [7/50] python processes w32: started, log results/final/processes/sample/slurm_logs/profile-campaign-45152-python-processes_w32_rep1.out
+INDEX complete: python processes w32 | validation PASS | workers active 32 | reviews 1000000 | polarity_scores 1000000 | wall 1:17.18
+2026-12-13T06:53:08+01:00 [8/50] python dask w1: already complete, skipped
+2026-12-13T06:53:08+01:00 [9/50] python dask w2: already complete, skipped
+2026-12-13T06:53:08+01:00 [10/50] python dask w4: already complete, skipped
+2026-12-13T06:53:08+01:00 [11/50] python dask w8: already complete, skipped
+2026-12-13T06:53:08+01:00 [12/50] python dask w16: already complete, skipped
+2026-12-13T06:53:08+01:00 [13/50] python dask w32: started, log results/final/dask/sample/slurm_logs/profile-campaign-45152-python-dask_w32_rep1.out
+INDEX complete: python dask w32 | validation PASS | workers active 32 | reviews 1000000 | polarity_scores 1000000 | wall 1:18.83
+2026-12-13T06:54:28+01:00 [14/50] python polars w1: already complete, skipped
+2026-12-13T06:54:28+01:00 [15/50] python polars w2: already complete, skipped
+2026-12-13T06:54:28+01:00 [16/50] python polars w4: already complete, skipped
+2026-12-13T06:54:29+01:00 [17/50] python polars w8: already complete, skipped
+2026-12-13T06:54:29+01:00 [18/50] python polars w16: already complete, skipped
+2026-12-13T06:54:29+01:00 [19/50] python polars w32: started, log results/final/polars/sample/slurm_logs/profile-campaign-45152-python-polars_w32_rep1.out
+INDEX complete: python polars w32 | validation PASS | workers active 32 | reviews 1000000 | polarity_scores 1000000 | wall 24:57.37
+2026-12-13T07:19:27+01:00 [20/50] python polars_processes w1: already complete, skipped
+2026-12-13T07:19:27+01:00 [21/50] python polars_processes w2: already complete, skipped
+2026-12-13T07:19:27+01:00 [22/50] python polars_processes w4: already complete, skipped
+2026-12-13T07:19:27+01:00 [23/50] python polars_processes w8: already complete, skipped
+2026-12-13T07:19:27+01:00 [24/50] python polars_processes w16: already complete, skipped
+2026-12-13T07:19:27+01:00 [25/50] python polars_processes w32: started, log results/final/polars_processes/profile/slurm_logs/profile-campaign-45152-python-polars_processes_w32_rep1.out
+INDEX complete: python polars_processes w32 | validation PASS | workers active 32 | reviews 1000000 | polarity_scores 1000000 | wall 1:12.59
+2026-12-13T07:20:41+01:00 [26/50] syscalls sequential w1: already complete, skipped
+2026-12-13T07:20:41+01:00 [27/50] syscalls processes w1: already complete, skipped
+2026-12-13T07:20:41+01:00 [28/50] syscalls processes w2: already complete, skipped
+2026-12-13T07:20:41+01:00 [29/50] syscalls processes w4: already complete, skipped
+2026-12-13T07:20:41+01:00 [30/50] syscalls processes w8: already complete, skipped
+2026-12-13T07:20:42+01:00 [31/50] syscalls processes w16: already complete, skipped
+2026-12-13T07:20:42+01:00 [32/50] syscalls processes w32: started, log results/final/processes/sample/slurm_logs/profile-campaign-45152-syscalls-processes_w32_rep1.out
+INDEX complete: syscalls processes w32 | validation PASS | workers active 32 | reviews 1000000 | polarity_scores - | wall 0:53.85
+2026-12-13T07:21:36+01:00 [33/50] syscalls dask w1: already complete, skipped
+2026-12-13T07:21:36+01:00 [34/50] syscalls dask w2: already complete, skipped
+2026-12-13T07:21:36+01:00 [35/50] syscalls dask w4: already complete, skipped
+2026-12-13T07:21:36+01:00 [36/50] syscalls dask w8: already complete, skipped
+2026-12-13T07:21:36+01:00 [37/50] syscalls dask w16: already complete, skipped
+2026-12-13T07:21:36+01:00 [38/50] syscalls dask w32: started, log results/final/dask/sample/slurm_logs/profile-campaign-45152-syscalls-dask_w32_rep1.out
+INDEX complete: syscalls dask w32 | validation PASS | workers active 31 | reviews 1000000 | polarity_scores - | wall 2:23.44
+  notes: 20 stderr lines with warnings or errors, first: Traceback (most recent call last): | only 31 of 32 workers received tasks
+2026-12-13T07:24:00+01:00 [39/50] syscalls polars w1: already complete, skipped
+2026-12-13T07:24:00+01:00 [40/50] syscalls polars w2: already complete, skipped
+2026-12-13T07:24:00+01:00 [41/50] syscalls polars w4: already complete, skipped
+2026-12-13T07:24:00+01:00 [42/50] syscalls polars w8: already complete, skipped
+2026-12-13T07:24:00+01:00 [43/50] syscalls polars w16: already complete, skipped
+2026-12-13T07:24:01+01:00 [44/50] syscalls polars w32: started, log results/final/polars/sample/slurm_logs/profile-campaign-45152-syscalls-polars_w32_rep1.out
+INDEX complete: syscalls polars w32 | validation PASS | workers active 32 | reviews 1000000 | polarity_scores - | wall 11:11.35
+2026-12-13T07:35:13+01:00 [45/50] syscalls polars_processes w1: already complete, skipped
+2026-12-13T07:35:13+01:00 [46/50] syscalls polars_processes w2: already complete, skipped
+2026-12-13T07:35:13+01:00 [47/50] syscalls polars_processes w4: already complete, skipped
+2026-12-13T07:35:13+01:00 [48/50] syscalls polars_processes w8: already complete, skipped
+2026-12-13T07:35:13+01:00 [49/50] syscalls polars_processes w16: already complete, skipped
+2026-12-13T07:35:13+01:00 [50/50] syscalls polars_processes w32: started, log results/final/polars_processes/profile/slurm_logs/profile-campaign-45152-syscalls-polars_processes_w32_rep1.out
+INDEX complete: syscalls polars_processes w32 | validation PASS | workers active 32 | reviews 1000000 | polarity_scores - | wall 0:36.13
+CAMPAIGN INDEX: 50 of 50 combinations complete (results/final/profile_campaign/campaign_index.csv)
+CAMPAIGN COMPLETE: every method, worker count and profiling mode is present and validated
+2026-12-13T07:35:50+01:00 campaign completed

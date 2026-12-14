@@ -33,6 +33,7 @@ compares all five as the problem grows with the workers.
 11. [Local checks and optional diagnostics](#local-checks-and-optional-diagnostics)
 12. [Documentation index](#documentation-index)
 13. [Data and licence](#data-and-licence)
+14. [Use of generative AI](#use-of-generative-ai)
 
 ## Main results
 
@@ -545,3 +546,28 @@ project under its Dataset User Agreement. The data and the files derived from it
 Parquet, per-review scores) are not part of this repository and must not be published: only
 aggregated tables and figures are. See [docs/license.md](docs/license.md) for the rules that
 the project follows.
+
+## Use of generative AI
+
+We used Claude (Anthropic) and Codex (OpenAI ChatGPT) during this project. They helped us in
+the following ways:
+
+- **Code and debugging.** We used them to write and improve parts of the code (for example the
+  shared run scripts, the analysis scripts and the Slurm job scripts), and to understand the
+  error messages that our code and the cluster returned (for example, missing packages, Python
+  version problems and validation failures) and how to fix them.
+- **Understanding concepts and tools.** We asked them to explain the concepts of the course and
+  of the tools we used: the Global Interpreter Lock, processes and threads, Dask, Polars,
+  Parquet and partitions, strong and weak scaling, speedup, efficiency, Amdahl's law and
+  profiling. We had seen some of these topics in class, but while working on the project we
+  had conceptual doubts, and also technical doubts about how to compute these quantities in
+  code (for example, how to calculate speedup, efficiency, serial fraction or medians from the
+  timing files). We used the explanations to solve those doubts and to prepare for the
+  questions about the project.
+- **Checking deliverables.** We used them to read the assignment and the professor's feedback,
+  to list every deliverable and requirement, and to check the repository against that list
+  (README instructions, tests, results files, notebook and report content).
+- **Report.** We used them to correct the grammar of the report and to organise its structure.
+- **Presentation.** We used them to generate the videos, animations and visualisations that
+  appear in the presentation, and to check that the figures on the slides matched the saved
+  results.

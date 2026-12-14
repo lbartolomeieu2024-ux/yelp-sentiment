@@ -53,6 +53,9 @@ COLUMNS = ["version", "config", "workers", "n_reviews", "runs", "median_s", "min
 COLORS = {"processes": "#257de0", "dask": "#f47230", "polars": "#00b894"}
 OTHER_COLORS = ["#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 MARKERS = {"processes": "o", "dask": "s", "polars": "^"}
+# Names shown in the legend. "polars" is the threaded version; "polars_processes" uses processes.
+DISPLAY = {"processes": "Process pool", "dask": "Dask", "polars": "Polars threads",
+           "polars_processes": "Polars processes"}
 OTHER_MARKERS = ["D", "v", "P", "X", "*"]
 INK, INK_2, GRID, AXIS, GRAY = "#191919", "#666666", "#e7e7e7", "#c2c2c2", "#9c9c9c"
 
@@ -263,11 +266,12 @@ def plot_weak(table, out, n_per_worker, metric="elapsed_s", sequential="sequenti
         for side in ("left", "bottom"):
             ax.spines[side].set_color(AXIS)
 
-    handles = [Line2D([], [], color=style[n][0], marker=style[n][1], lw=2, ms=8, mec="white", mew=1.5, label=n) for n in lines]
+    handles = [Line2D([], [], color=style[n][0], marker=style[n][1], lw=2, ms=8, mec="white", mew=1.5, label=DISPLAY.get(n, n)) for n in lines]
     if show_seq:
         handles.append(Line2D([], [], color=AXIS, lw=7, solid_capstyle="round", label=f"{sequential}: 1 worker on the same problem"))
     handles.append(Line2D([], [], color=GRAY, ls="--", lw=1, label="ideal: the time with 1 worker on N reviews"))
-    fig.legend(handles=handles, loc="lower center", ncol=len(handles), frameon=False, fontsize=9, labelcolor=INK_2)
+    fig.legend(handles=handles, loc="lower center", ncol=len(handles), frameon=False, fontsize=8.5, labelcolor=INK_2,
+               columnspacing=1.2, handlelength=1.8, handletextpad=0.5)
     fig.suptitle(title or f"Weak scaling: N = {n_per_worker:,} reviews per worker", fontsize=12, color=INK, x=0.01, ha="left")
     fig.tight_layout(rect=(0, 0.07, 1, 0.96))
     fig.savefig(out, dpi=200, facecolor="white")

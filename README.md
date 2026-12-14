@@ -20,20 +20,57 @@ compares all five as the problem grows with the workers.
 
 ## Contents
 
-1. [Main results](#main-results)
-2. [How the pipeline works](#how-the-pipeline-works)
-3. [Repository layout](#repository-layout)
-4. [Setup and inputs](#setup-and-inputs)
-5. [Cluster workflow: baseline and strong scaling](#cluster-workflow-baseline-and-strong-scaling)
-6. [Weak scaling](#weak-scaling)
-7. [Where the results are saved](#where-the-results-are-saved)
-8. [Analysis notebook](#analysis-notebook)
-9. [Correctness and validation](#correctness-and-validation)
-10. [Profiling](#profiling)
-11. [Local checks and optional diagnostics](#local-checks-and-optional-diagnostics)
-12. [Documentation index](#documentation-index)
-13. [Data and licence](#data-and-licence)
-14. [Use of generative AI](#use-of-generative-ai)
+1. [Quick start (under 5 minutes)](#quick-start-under-5-minutes)
+2. [Main results](#main-results)
+3. [How the pipeline works](#how-the-pipeline-works)
+4. [Repository layout](#repository-layout)
+5. [Setup and inputs](#setup-and-inputs)
+6. [Cluster workflow: baseline and strong scaling](#cluster-workflow-baseline-and-strong-scaling)
+7. [Weak scaling](#weak-scaling)
+8. [Where the results are saved](#where-the-results-are-saved)
+9. [Analysis notebook](#analysis-notebook)
+10. [Correctness and validation](#correctness-and-validation)
+11. [Profiling](#profiling)
+12. [Local checks and optional diagnostics](#local-checks-and-optional-diagnostics)
+13. [Documentation index](#documentation-index)
+14. [Data and licence](#data-and-licence)
+15. [Use of generative AI](#use-of-generative-ai)
+
+## Quick start (under 5 minutes)
+
+This runs all five versions on 20,000 synthetic reviews, so it needs no Yelp data, and checks
+every parallel output against the sequential reference. It takes about 10 seconds on a laptop
+and under a minute on the cluster (add the time to install the packages the first time). It is a
+functional test, not a measurement: every timing in the report comes from the batch jobs
+described in the sections below. Run it from the repository folder, in a Linux or WSL terminal
+(on the cluster, the terminal of your JupyterLab session):
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+
+mkdir -p results_test/quick
+Q=results_test/quick
+python -m src.make_synthetic --n 20000 --seed 1 --output $Q/reviews.json
+python -m src.to_parquet --input $Q/reviews.json --output-dir $Q/reviews_parquet \
+  --chunk-mb 1 --results $Q/conversion.csv
+python scripts/run_sequential.py --input $Q/reviews.json \
+  --output $Q/reference.csv --results $Q/timings.csv
+python scripts/run_processes.py --input $Q/reviews.json --workers 2 \
+  --reference $Q/reference.csv --output $Q/processes.csv --results $Q/timings.csv
+for v in dask polars polars_processes; do
+  python scripts/run_$v.py --input $Q/reviews_parquet --workers 2 \
+    --reference $Q/reference.csv --output $Q/$v.csv --results $Q/timings.csv
+done
+python -m pytest -q
+```
+
+Expected output: `REFERENCE CREATED` for the sequential run, then `VALIDATION PASS` for
+`processes`, `dask`, `polars` and `polars_processes`, and no failed test. The timing rows of
+these runs are in `results_test/quick/timings.csv`; Git ignores the folder `results_test/`. The
+experiments of the report use the real data and the Slurm jobs described in
+[Setup and inputs](#setup-and-inputs) and the sections after it.
 
 ## Main results
 

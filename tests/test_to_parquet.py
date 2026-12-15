@@ -31,3 +31,33 @@ def test_parquet_equals_reader(tmp_path):
     assert df.columns == ["business_id", "month", "stars", "text"]
     got = list(df.iter_rows())
     assert got == list(read_reviews(str(src)))
+
+
+def test_convert_preserves_existing_parts(tmp_path):
+    source = tmp_path / "reviews.json"
+    _make(source, 300)
+    output = tmp_path / "parquet"
+    convert(source, output, chunk_bytes=8000)
+    original_parts = {part.name: part.read_bytes() for part in output.glob("part-*.parquet")}
+    assert len(original_parts) > 1
+
+    with pytest.raises(FileExistsError, match="new or empty Parquet output directory"):
+        convert(source, output, chunk_bytes=16000)
+
+    assert {part.name: part.read_bytes() for part in output.glob("part-*.parquet")} == original_parts
+
+
+def test_convert_can_retry_after_invalid_input(tmp_path):
+    source = tmp_path / "reviews.json"
+    _make(source, 300)
+    with source.open("a") as stream:
+        stream.write("invalid JSON\n")
+    output = tmp_path / "parquet"
+
+    with pytest.raises(pl.exceptions.PolarsError):
+        convert(source, output, chunk_bytes=8000)
+
+    assert not output.exists()
+    _make(source, 300)
+    rows, _, _, _ = convert(source, output, chunk_bytes=8000)
+    assert rows == 300

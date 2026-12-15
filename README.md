@@ -50,8 +50,8 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 
-mkdir -p results_test/quick
-Q=results_test/quick
+mkdir -p results_test
+Q=$(mktemp -d results_test/quick.XXXXXX)
 python -m src.make_synthetic --n 20000 --seed 1 --output $Q/reviews.json
 python -m src.to_parquet --input $Q/reviews.json --output-dir $Q/reviews_parquet \
   --chunk-mb 1 --results $Q/conversion.csv
@@ -68,8 +68,8 @@ python -m pytest -q
 
 Expected output: `REFERENCE CREATED` for the sequential run, then `VALIDATION PASS` for
 `processes`, `dask`, `polars` and `polars_processes`, and no failed test. The timing rows of
-these runs are in `results_test/quick/timings.csv`; Git ignores the folder `results_test/`. The
-experiments of the report use the real data and the Slurm jobs described in
+these runs are in `$Q/timings.csv`. Each quick start uses a fresh directory under the ignored
+`results_test/` folder. The report experiments use the real data and the Slurm jobs described in
 [Setup and inputs](#setup-and-inputs) and the sections after it.
 
 ## Main results
@@ -240,7 +240,9 @@ python -m src.to_parquet --input ~/data/yelp/yelp_academic_dataset_review.json \
   --output-dir ~/data/yelp/parquet_64 --chunk-mb 64 --results /tmp/conversion_full.csv
 ```
 
-The sample commands print `10000 rows, 8 parts`; the full conversion prints `6990280 rows`.
+The sample commands print `10000 rows, 8 parts`. The full conversion prints `6990280 rows`.
+Use a new or empty Parquet output directory for each conversion. If you choose a new path for
+an experiment, pass it as `INPUT_PARQUET` to the job launcher.
 
 On the cluster, a Slurm CPU is a hardware thread, so a job with `W` workers requests `2 x W`
 CPUs. The shared job runs on the `cpu` partition, node `fortran`, with a three-hour limit.
@@ -266,9 +268,10 @@ REPS=1-5 bash jobs/baseline_sequential.sh
 WORKER_LIST="1 2 4 8 16 32" bash jobs/submit_all.sh
 ```
 
-These commands submit five sequential measurements with one worker, plus five measurements
-for each parallel method at 1, 2, 4, 8, 16 and 32 workers. All use `jobs/run.sbatch`. The
-correctness reference can be a single run; the timing baseline needs five. Submission does not
+These commands submit five sequential measurements with one worker and five measurements
+for the process pool, Dask and Polars threads at 1, 2, 4, 8, 16 and 32 workers. Run the separate
+Polars processes campaign below for that implementation. One run can create the correctness
+reference. Use five runs for the timing baseline. Submission does not
 guarantee that all jobs finish successfully: inspect their logs.
 
 The queue accepts at most 8 jobs per user, and every repetition of an array counts (so does an
@@ -433,14 +436,16 @@ runs and the sequential baselines. Open it in Jupyter with the project's environ
 choose *Run all*. After new results are added to the repository, update the repository
 (`git pull`) and run it again; it picks up the newest job of each configuration.
 
-The environment of `requirements.txt` has no Jupyter. Add it to the same environment, then
-run the whole notebook from the repository folder (the executed copy goes to `/tmp`, so the
-repository stays unchanged):
+With the project's virtual environment active, install the notebook tools and register a
+kernel in that environment. Run the whole notebook from the repository folder. The executed
+copy is written to `/tmp`.
 
 ```bash
-pip install ipykernel nbconvert
-jupyter nbconvert --to notebook --execute notebooks/results_analysis.ipynb \
-  --output-dir /tmp --output executed.ipynb --ExecutePreprocessor.timeout=900
+python -m pip install ipykernel nbconvert
+python -m ipykernel install --sys-prefix --name yelp-sentiment
+python -m nbconvert --to notebook --execute notebooks/results_analysis.ipynb \
+  --ExecutePreprocessor.kernel_name=yelp-sentiment --ExecutePreprocessor.timeout=900 \
+  --output-dir /tmp --output executed.ipynb
 ```
 
 To open it in the Jupyter of the cluster instead, register the environment as a kernel with

@@ -1,0 +1,28 @@
+Full file: 6990280 reviews
+
+Cost model from 3000 timed reviews: seconds = 7.89e-07 * words^1.27 (R^2 = 0.93, scatter of the log = 0.29)
+
+words per review: mean 104.8, sd 97.92, CV 0.93, median 75, p90 218, p99 489, max 1070
+estimated cost: mean 0.0003267, sd 0.0004458, CV 1.36, median 0.0001823, p90 0.0007466, p99 0.002193, max 0.01169
+The longest 1 % of reviews carry 9.6 % of the total cost.
+
+Sample size needed (95 % confidence), n = (1.96 * CV / E)^2:
+  relative error 1 %: 71524 reviews (cost), 33554 (words)
+  relative error 2 %: 17881 reviews (cost), 8389 (words)
+  relative error 5 %: 2861 reviews (cost), 1343 (words)
+
+Simulation: 300 random samples of each size, estimated cost (half-width of their 95 % range / true mean; bias):
+  n =     500: +/- 11.13 % (formula +/- 11.96 %), bias -0.57 %
+  n =    1000: +/- 8.15 % (formula +/- 8.46 %), bias +0.11 %
+  n =    2000: +/- 6.30 % (formula +/- 5.98 %), bias +0.03 %
+  n =    5000: +/- 3.45 % (formula +/- 3.78 %), bias -0.02 %
+  n =   10000: +/- 2.71 % (formula +/- 2.67 %), bias -0.09 %
+  n =   20000: +/- 1.79 % (formula +/- 1.89 %), bias +0.06 %
+  n =   50000: +/- 1.16 % (formula +/- 1.19 %), bias +0.01 %
+  n =  100000: +/- 0.77 % (formula +/- 0.84 %), bias +0.01 %
+  n =  200000: +/- 0.58 % (formula +/- 0.59 %), bias +0.02 %
+
+Comparison with the full file (z of the mean words: |z| < 1.96 is consistent with a random sample; KS: distance below the limit is consistent; stars: worst gap as a multiple of the expected 95 % margin, below 1 is consistent). A random sample goes over a limit by chance about 1 time in 20:
+  sample_10k.json              n =  10000  mean words 105.4  z = +0.65  KS = 0.0049 (limit 0.0136)  stars worst = 0.55
+  sample_100k.json             n = 100000  mean words 104.3  z = -1.69  KS = 0.0037 (limit 0.0043)  stars worst = 0.55
+  first 10000 lines            n =  10000  mean words 101.2  z = -3.63  KS = 0.0160 (limit 0.0136)  stars worst = 6.39

@@ -20,19 +20,57 @@ compares all five as the problem grows with the workers.
 
 ## Contents
 
-1. [Main results](#main-results)
-2. [How the pipeline works](#how-the-pipeline-works)
-3. [Repository layout](#repository-layout)
-4. [Setup and inputs](#setup-and-inputs)
-5. [Cluster workflow: baseline and strong scaling](#cluster-workflow-baseline-and-strong-scaling)
-6. [Weak scaling](#weak-scaling)
-7. [Where the results are saved](#where-the-results-are-saved)
-8. [Analysis notebook](#analysis-notebook)
-9. [Correctness and validation](#correctness-and-validation)
-10. [Profiling](#profiling)
-11. [Local checks and optional diagnostics](#local-checks-and-optional-diagnostics)
-12. [Documentation index](#documentation-index)
-13. [Data and licence](#data-and-licence)
+1. [Quick start (under 5 minutes)](#quick-start-under-5-minutes)
+2. [Main results](#main-results)
+3. [How the pipeline works](#how-the-pipeline-works)
+4. [Repository layout](#repository-layout)
+5. [Setup and inputs](#setup-and-inputs)
+6. [Cluster workflow: baseline and strong scaling](#cluster-workflow-baseline-and-strong-scaling)
+7. [Weak scaling](#weak-scaling)
+8. [Where the results are saved](#where-the-results-are-saved)
+9. [Analysis notebook](#analysis-notebook)
+10. [Correctness and validation](#correctness-and-validation)
+11. [Profiling](#profiling)
+12. [Local checks and optional diagnostics](#local-checks-and-optional-diagnostics)
+13. [Documentation index](#documentation-index)
+14. [Data and licence](#data-and-licence)
+15. [Use of generative AI](#use-of-generative-ai)
+
+## Quick start (under 5 minutes)
+
+This runs all five versions on 20,000 synthetic reviews, so it needs no Yelp data, and checks
+every parallel output against the sequential reference. It takes about 10 seconds on a laptop
+and under a minute on the cluster (add the time to install the packages the first time). It is a
+functional test, not a measurement: every timing in the report comes from the batch jobs
+described in the sections below. Run it from the repository folder, in a Linux or WSL terminal
+(on the cluster, the terminal of your JupyterLab session):
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+
+mkdir -p results_test/quick
+Q=results_test/quick
+python -m src.make_synthetic --n 20000 --seed 1 --output $Q/reviews.json
+python -m src.to_parquet --input $Q/reviews.json --output-dir $Q/reviews_parquet \
+  --chunk-mb 1 --results $Q/conversion.csv
+python scripts/run_sequential.py --input $Q/reviews.json \
+  --output $Q/reference.csv --results $Q/timings.csv
+python scripts/run_processes.py --input $Q/reviews.json --workers 2 \
+  --reference $Q/reference.csv --output $Q/processes.csv --results $Q/timings.csv
+for v in dask polars polars_processes; do
+  python scripts/run_$v.py --input $Q/reviews_parquet --workers 2 \
+    --reference $Q/reference.csv --output $Q/$v.csv --results $Q/timings.csv
+done
+python -m pytest -q
+```
+
+Expected output: `REFERENCE CREATED` for the sequential run, then `VALIDATION PASS` for
+`processes`, `dask`, `polars` and `polars_processes`, and no failed test. The timing rows of
+these runs are in `results_test/quick/timings.csv`; Git ignores the folder `results_test/`. The
+experiments of the report use the real data and the Slurm jobs described in
+[Setup and inputs](#setup-and-inputs) and the sections after it.
 
 ## Main results
 
@@ -43,9 +81,11 @@ in job 44220, the newest sequential campaign (see the notebook, section 10). Eve
 median of five repetitions, and every output was validated against the sequential result before
 its timing was saved.
 
-**Strong scaling** (fixed problem). As the course requires, each version is compared with
-**itself**: speedup = T(1) / T(n), where T(1) is the time of the same version with one worker.
-The sequential run is shown only as a separate reference.
+**Strong scaling** (fixed problem). Two speedups are reported. Against the **sequential run**:
+S_seq(n) = T_seq / T(n), with T_seq = 2,095.5 s; this is the main comparison between versions.
+Against the version's **own one-worker run**: S_own(n) = T(1) / T(n), which shows how each
+version scales. The one-worker overhead, T(1) - T_seq, is reported separately. The table below
+shows S_own (and the efficiency E_own = S_own / n).
 
 | Workers | Processes: time (s) | Speedup | Efficiency | Dask: time (s) | Speedup | Efficiency | Polars threads: time (s) | Speedup |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -60,11 +100,21 @@ Polars processes (one thread per process) is not in this table: at 32 workers it
 a speedup of 21.91 against its own one-worker time (2,081.0 s) and an efficiency of 68.5 %.
 For Polars threads, "workers" are threads.
 
-Against the sequential reference (2,095.5 s), the same runs are 0.95 to 1.01 times as fast at
-one worker. At 32 workers the versions that use processes are 20 to 22 times as fast (processes
-20.45, Dask 20.28, Polars processes 22.06) and Polars threads stays at 0.99.
-The one-worker times differ between versions by up to about 6 %, which is why each speedup uses its own
-T(1). The baselines of older campaigns (2,191.5 s, job 42614; 2,104.4 s, job 42442) differ from
+Both speedups and the one-worker overhead at 32 workers (medians of five repetitions; the
+notebook, sections 3 and 3.1, produces this table from the CSV files):
+
+| Version | T(1) (s) | Overhead T(1) - T_seq | T(32) (s) | S_seq = T_seq / T(32) | S_own = T(1) / T(32) |
+|---|---:|---:|---:|---:|---:|
+| Processes | 2,108.7 | +13.2 s (+0.6 %) | 102.5 | 20.45 | 20.58 |
+| Dask | 2,202.8 | +107.3 s (+5.1 %) | 103.3 | 20.28 | 21.32 |
+| Polars processes | 2,081.0 | -14.5 s (-0.7 %) | 95.0 | 22.06 | 21.91 |
+| Polars threads | 2,070.0 | -25.6 s (-1.2 %) | 2,111.5 | 0.99 | 0.98 |
+
+A version whose one-worker run is slow (Dask) looks better in S_own than in S_seq; one whose
+one-worker run is fast (Polars processes) looks worse. The one-worker times differ between
+versions by up to about 6 %, so both speedups are shown. Each version was measured in its own
+Slurm job on the same node, so the load of the node was not identical (see notebook, section 3.1).
+The baselines of older campaigns (2,191.5 s, job 42614; 2,104.4 s, job 42442) differ from
 the reference by up to about 5 %. See the notebook, section 10 ("Do the sequential baselines agree?").
 
 **Weak scaling** (200,000 reviews per worker; efficiency = time with one worker / time with
@@ -274,8 +324,8 @@ reports median, minimum, maximum and repetition count. Missing repetitions are f
 filled from older submissions. In these scripts, speedup is the sequential median divided by
 the parallel median: they give the figures "against the sequential reference" of the
 [main results](#main-results) (for example, processes 20.45 and Dask 20.28 at 32 workers). The
-speedups of the main table, each version against its own one-worker time, are computed in the
-[notebook](#analysis-notebook), section 3. Jobs with no saved timing CSV cannot be detected by
+notebook ([notebook](#analysis-notebook), sections 3 and 3.1) computes both speedups, S_seq and
+S_own, and the one-worker overhead. Jobs with no saved timing CSV cannot be detected by
 the analysis; check failed-job logs. Use `--runs` with specific file patterns to select
 historical jobs. See [comparison details](docs/comparison.md).
 
@@ -533,3 +583,28 @@ project under its Dataset User Agreement. The data and the files derived from it
 Parquet, per-review scores) are not part of this repository and must not be published: only
 aggregated tables and figures are. See [docs/license.md](docs/license.md) for the rules that
 the project follows.
+
+## Use of generative AI
+
+We used Claude (Anthropic) and Codex (OpenAI ChatGPT) during this project. They helped us in
+the following ways:
+
+- **Code and debugging.** We used them to write and improve parts of the code (for example the
+  shared run scripts, the analysis scripts and the Slurm job scripts), and to understand the
+  error messages that our code and the cluster returned (for example, missing packages, Python
+  version problems and validation failures) and how to fix them.
+- **Understanding concepts and tools.** We asked them to explain the concepts of the course and
+  of the tools we used: the Global Interpreter Lock, processes and threads, Dask, Polars,
+  Parquet and partitions, strong and weak scaling, speedup, efficiency, Amdahl's law and
+  profiling. We had seen some of these topics in class, but while working on the project we
+  had conceptual doubts, and also technical doubts about how to compute these quantities in
+  code (for example, how to calculate speedup, efficiency, serial fraction or medians from the
+  timing files). We used the explanations to solve those doubts and to prepare for the
+  questions about the project.
+- **Checking deliverables.** We used them to read the assignment and the professor's feedback,
+  to list every deliverable and requirement, and to check the repository against that list
+  (README instructions, tests, results files, notebook and report content).
+- **Report.** We used them to correct the grammar of the report and to organise its structure.
+- **Presentation.** We used them to generate the videos, animations and visualisations that
+  appear in the presentation, and to check that the figures on the slides matched the saved
+  results.
